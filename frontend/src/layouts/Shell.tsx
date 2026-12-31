@@ -1,0 +1,340 @@
+import { brand } from '../config/brand'
+import { useEffect, useState, Suspense } from 'react'
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import {
+  LayoutGrid,
+  Video,
+  Cctv,
+  ScanLine,
+  Siren,
+  Images,
+  ChartNoAxesCombined,
+  FileText,
+  Users,
+  ScrollText,
+  Activity,
+  Settings,
+  LogOut,
+  Menu,
+  PanelLeft,
+  Search,
+  Bell,
+  Shield,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { current, end } from '../services/adapters/session'
+import { adapter, scope } from '../services/api'
+import { ServiceError } from '../services/api/http'
+import { useAlerts } from '../services/websocket/useAlerts'
+import { format, usePrefs } from '../store/preferences'
+import { isOpen, type Action, type Session, type Data } from '../types/domain'
+import { Badge, Empty, Loading, Modal, Select } from '../components/ui/Controls'
+import Brand from '../components/common/Brand'
+import StatusPage from '../components/common/StatusPage'
+import type { Workspace } from '../hooks/workspace'
+import '../styles/dashboard.css'
+const nav = [
+  ['', LayoutGrid, 'Overview'],
+  ['live', Video, 'Live Monitoring'],
+  ['cameras', Cctv, 'Cameras'],
+  ['zones', ScanLine, 'Perimeter Zones'],
+  ['incidents', Siren, 'Incidents'],
+  ['evidence', Images, 'Evidence'],
+  ['analytics', ChartNoAxesCombined, 'Analytics'],
+  ['reports', FileText, 'Reports'],
+  ['users', Users, 'Users and Roles'],
+  ['audit-logs', ScrollText, 'Audit Logs'],
+  ['system-health', Activity, 'System Health'],
+  ['settings', Settings, 'Settings'],
+] as const
+export function Clock() {
+  const [time, tick] = useState(Date.now)
+  useEffect(() => {
+    const t = setInterval(() => tick(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  return <time>{format(time)}</time>
+}
+export default function Shell() {
+  const { data, error, refetch } = useQuery({
+    queryKey: ['session'],
+    queryFn: current,
+    staleTime: 60000,
+  })
+  if (error)
+    return error instanceof ServiceError && error.status === 401 ? (
+      <Navigate to="/login" replace />
+    ) : (
+      <StatusPage failure retry={refetch} />
+    )
+  if (!data) return <Loading />
+  if (!data.user.enabled) return <Navigate to="/login" replace />
+  return <Console session={data} />
+}
+function Console({ session }: { session: Session }) {
+  const { demo, user } = session,
+    admin = user.role === 'Administrator',
+    operator = user.role !== 'Auditor'
+  const { pathname, search: query } = useLocation(),
+    navigate = useNavigate(),
+    client = useQueryClient()
+  const pref = usePrefs(),
+    [dialog, open] = useState(''),
+    [q, search] = useState(''),
+    [mobile, menu] = useState(false)
+  const api = adapter(demo),
+    key = ['workspace', demo, user.id]
+  const {
+    data: all,
+    error,
+    refetch,
+  } = useQuery({ queryKey: key, queryFn: api.read, refetchInterval: demo ? false : 60000 })
+  const mutation = useMutation({ mutationFn: api.write, networkMode: 'always', scope: { id: 'write' } })
+  const { connection, critical, dismiss } = useAlerts(session, refetch)
+  const items = nav.filter(
+    ([id]) =>
+      !(
+        (id === 'users' && !admin) ||
+        (id === 'live' && !operator) ||
+        (id === 'audit-logs' && user.role === 'Security Officer')
+      ),
+  )
+  const page = items.find(([id]) => id === (pathname.split('/')[2] || ''))
+  function palette() {
+    search('')
+    open('Search workspace')
+  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        palette()
+      }
+      if (e.key === 'Escape') menu(false)
+    }
+    window.addEventListener('keydown', key)
+    let expire: number
+    function check() {
+      const remaining = session.expires - Date.now()
+      if (remaining > 0) {
+        expire = window.setTimeout(check, Math.min(remaining, 2147483647))
+        return
+      }
+      client.clear()
+      sessionStorage.removeItem('sentinel-session')
+      sessionStorage.removeItem('sentinel-data')
+      navigate('/session-expired', { replace: true })
+    }
+    check()
+    return () => {
+      window.removeEventListener('keydown', key)
+      clearTimeout(expire)
+    }
+  }, [session, client, navigate])
+  useEffect(() => {
+    menu(false)
+    open('')
+  }, [pathname, query])
+  async function logout() {
+    try {
+      await end(demo)
+      client.clear()
+      pref.set({ site: 'All sites', seen: 0, alias: '' })
+      navigate('/login', { replace: true })
+    } catch {
+      toast.error('Sign out failed. Check the service and retry.')
+    }
+  }
+  async function save(action: Action, message = 'Changes saved') {
+    try {
+      const result = await mutation.mutateAsync(action)
+      client.setQueryData(key, result)
+      if (message) toast.success(message)
+      return true
+    } catch (e) {
+      if (e instanceof ServiceError && e.status === 401) navigate('/session-expired')
+      else toast.error((e as Error).message)
+      return false
+    }
+  }
+  if (!page) return <Navigate to="/unauthorized" replace />
+  if (error instanceof ServiceError && [401, 403].includes(error.status))
+    return <Navigate to={error.status === 401 ? '/session-expired' : '/unauthorized'} replace />
+  if (!all) return error ? <StatusPage failure retry={refetch} /> : <Loading />
+  const sites = ['All sites', ...new Set(all.cameras.map((c) => c.site))]
+  const site = sites.includes(pref.site) ? pref.site : 'All sites'
+  const initials = (pref.alias || user.name).slice(0, 2).toUpperCase()
+  const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+  const data: Data = scope(all, site),
+    unread = data.incidents.filter((i) => i.time > pref.seen).length
+  const activeCritical =
+    critical &&
+    data.incidents.find(
+      (incident) => incident.id === critical && incident.severity === 'Critical' && isOpen(incident),
+    )
+  const ctx: Workspace = { data, session, admin, operator, save, busy: mutation.isPending, logout }
+  const results = [
+    ...items.map(([id, , label]) => [label, id]),
+    ...data.incidents.map((i) => [i.id + ' · ' + i.zone, 'incidents?id=' + encodeURIComponent(i.id)]),
+    ...data.cameras.map((c) => [c.name + ' · ' + c.id, 'cameras?q=' + encodeURIComponent(c.id)]),
+  ]
+    .filter(([v]) => v.toLowerCase().includes(q.toLowerCase()))
+    .slice(0, 20)
+  return (
+    <div
+      className={
+        'console ' +
+        (pref.collapsed ? 'compact-nav ' : '') +
+        (mobile ? 'show-menu ' : '') +
+        (pref.compact ? 'dense ' : '') +
+        (pref.motion ? 'no-motion' : '')
+      }
+    >
+      {mobile && <button aria-label="Close navigation" className="scrim" onClick={() => menu(false)} />}
+      <aside className="sidebar">
+        <Brand />
+        <nav aria-label="Workspace">
+          {items.map(([id, Icon, name]) => (
+            <NavLink
+              key={name}
+              to={'/dashboard' + (id ? '/' + id : '')}
+              end
+              title={name}
+              aria-label={name}
+              onClick={() => menu(false)}
+            >
+              <Icon size={18} />
+              <span>{name}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <button className="logout" onClick={() => open('Log out')} aria-label="Logout">
+          <LogOut size={18} />
+          <span>Logout</span>
+        </button>
+      </aside>
+      <div className="desk">
+        <header className="topbar">
+          <button
+            className="toggle-sidebar"
+            aria-label={pref.collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!pref.collapsed}
+            onClick={() => pref.set({ collapsed: !pref.collapsed })}
+          >
+            <PanelLeft size={19} />
+          </button>
+          <button className="hamburger" aria-label="Open navigation" onClick={() => menu(true)}>
+            <Menu />
+          </button>
+          <div className="crumb">
+            <Link to="/dashboard">{brand.name}</Link> / <strong>{page[2]}</strong>
+          </div>
+          <button
+            className="search-key"
+            aria-label={'Search ' + shortcut + ' · Search workspace'}
+            aria-keyshortcuts="Control+k Meta+k"
+            onClick={palette}
+          >
+            <Search size={17} />
+            <span>
+              Search <kbd>{shortcut}</kbd>
+            </span>
+          </button>
+          <Select items={sites} value={site} label="Site" set={(site) => pref.set({ site })} />
+          <button
+            className="bell"
+            onClick={() => open('Notifications')}
+            aria-label={'Notifications, ' + unread + ' unread'}
+          >
+            <Bell size={20} />
+            {unread > 0 && <b>{Math.min(99, unread)}</b>}
+          </button>
+          <Link
+            className="avatar"
+            to="settings"
+            title={user.role}
+            aria-label={'User profile · ' + initials}
+          >
+            {initials}
+          </Link>
+        </header>
+        <main id="main" className="workspace">
+          <div className="row between statusline">
+            <div className="row">
+              <span className="micro">{demo ? 'Demo · Simulated data' : 'Live workspace'}</span>
+              <Badge value={connection} />
+            </div>
+            <Clock />
+          </div>
+          {error && (
+            <div role="alert">
+              Showing last synchronized data.{' '}
+              <button onClick={() => refetch()} className="link">
+                Retry
+              </button>
+            </div>
+          )}
+          {activeCritical && (
+            <div className="critical-banner row between">
+              <Link to={'incidents?id=' + critical}>Critical incident {critical} · Review</Link>
+              <button onClick={dismiss}>Dismiss</button>
+            </div>
+          )}
+          <Suspense fallback={<Loading />}>
+            <Outlet context={ctx} />
+          </Suspense>
+        </main>
+      </div>
+      {dialog && (
+        <Modal title={dialog} close={() => open('')} drawer={dialog === 'Notifications'}>
+          {dialog === 'Log out' ? (
+            <div className="stack">
+              <p>End this session? {demo && 'Demo changes will be cleared.'}</p>
+              <button className="btn destructive" onClick={logout}>
+                Confirm logout
+              </button>
+            </div>
+          ) : dialog === 'Notifications' ? (
+            <div className="stack">
+              <button className="btn" onClick={() => pref.set({ seen: Date.now() })}>
+                Mark all as read
+              </button>
+              {!data.incidents.length && <Empty />}
+              {data.incidents.map((i) => (
+                <Link
+                  key={i.id}
+                  className="list-item"
+                  onClick={() => open('')}
+                  to={'incidents?id=' + i.id}
+                >
+                  <Badge value={i.severity} />
+                  <span>
+                    {i.id} · {i.zone} {i.time > pref.seen ? ' · Unread' : ''}
+                    <small className="block">{format(i.time)}</small>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="stack">
+              <input
+                aria-label="Search"
+                placeholder="Pages, cameras or incidents"
+                value={q}
+                onChange={(e) => search(e.target.value)}
+              />
+              {!results.length && <Empty />}
+              {results.map(([name, path]) => (
+                <Link key={path} className="row" onClick={() => open('')} to={'/dashboard/' + path}>
+                  <Shield size={16} />
+                  {name}
+                </Link>
+              ))}
+            </div>
+          )}
+        </Modal>
+      )}
+    </div>
+  )
+}
