@@ -1,0 +1,46 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Node.js
+node_modules/
+dist/
+build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# AI model weights
+*.pt
+*.onnx
+*.weights
+
+# CCTV recordings and evidence
+recordings/
+evidence/
+screenshots/
+*.mp4
+*.avi
+*.mkv
+
+# Database
+*.db
+*.sqlite3
+
+# Credentials
+*.pem
+*.key
+.aws/
+
+# Logs
+*.log
+logs/
+
+# Editor
+.vscode/
+.idea/
