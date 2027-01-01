@@ -1,0 +1,15 @@
+[tool.pytest.ini_options]
+pythonpath = ["backend","ai-engine"]
+testpaths = ["backend/tests","ai-engine/tests"]
+[tool.mypy]
+mypy_path = "backend:ai-engine"
+ignore_missing_imports = true
+check_untyped_defs = true
+explicit_package_bases = true
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I","B","UP"]
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls=["fastapi.Depends","fastapi.Query"]

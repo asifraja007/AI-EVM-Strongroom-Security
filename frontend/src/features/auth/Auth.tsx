@@ -27,6 +27,7 @@ export default function Auth() {
     password: forgot
       ? z.string().optional()
       : z.string().min(reset ? 12 : 1, reset ? 'Use at least 12 characters.' : 'Enter your password.'),
+    otp:z.string().optional(),
     remember: z.boolean().optional(),
   })
   const {
@@ -136,6 +137,7 @@ export default function Auth() {
                 )}
               </div>
             )}
+            {login&&<details><summary>Two-factor authentication</summary><label className="field">Authenticator code<input autoComplete="one-time-code" inputMode="numeric" maxLength={6} {...register('otp')}/></label></details>}
             {login && (
               <div className="row between text-sm">
                 <label>

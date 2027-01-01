@@ -89,8 +89,10 @@ function Console({ session }: { session: Session }) {
     data: all,
     error,
     refetch,
-  } = useQuery({ queryKey: key, queryFn: api.read, refetchInterval: demo ? false : 60000 })
+  } = useQuery({ queryKey: key, queryFn: api.read, refetchInterval: demo ? false : 10000 })
   const mutation = useMutation({ mutationFn: api.write, networkMode: 'always', scope: { id: 'write' } })
+  const [online,network]=useState(navigator.onLine)
+  useEffect(()=>{const update=()=>network(navigator.onLine);window.addEventListener('online',update);window.addEventListener('offline',update);return ()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update)}},[])
   const { connection, critical, dismiss } = useAlerts(session, refetch)
   const items = nav.filter(
     ([id]) =>
@@ -267,6 +269,10 @@ function Console({ session }: { session: Session }) {
             </div>
             <Clock />
           </div>
+          {!demo&&!online&&<div role="alert">Network unavailable · Last synchronized {format(data.sync)}</div>}
+          {!demo&&data.health.warning&&<div role="alert">{data.health.warning}</div>}
+          {!demo&&!!data.health.pending&&<Link className="link" to="system-health">{data.health.pending} events pending synchronization</Link>}
+          {!demo&&!activeCritical&&data.incidents.some(i=>i.severity==='Critical'&&isOpen(i))&&<Link className="critical-banner row" to="incidents">Open critical incidents · {data.incidents.filter(i=>i.severity==='Critical'&&isOpen(i)).length} · Review</Link>}
           {error && (
             <div role="alert">
               Showing last synchronized data.{' '}

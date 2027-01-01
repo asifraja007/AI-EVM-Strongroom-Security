@@ -16,13 +16,14 @@ export function Viewer({ item, close }: { item: FileInfo; close: () => void }) {
   const c = data.cameras.find((c) => c.id === item.camera)
   const video = item.type === 'Video'
   const path = 'evidence/' + encodeURIComponent(item.id) + '/content'
-  const allowed = admin || !session.demo
+  const allowed = admin
   useEffect(() => {
     let active = true,
       local = ''
     async function open() {
       try {
-        if (session.demo && c) {
+        if (session.demo) {
+          if (!c) throw Error()
           if ((await save({ op: 'access', value: item.id, download: false }, '')) && active)
             set(video ? '/images/crossing.webm' : frame(c))
         } else {
@@ -111,7 +112,7 @@ export function Viewer({ item, close }: { item: FileInfo; close: () => void }) {
             {item.incident}
           </Link>
         </p>
-        {!session.demo && item.integrity && <p>Integrity · {item.integrity}</p>}
+        {!session.demo && item.integrity && <p>Integrity · {url&&!error?'Verified on access':error?'Preview unavailable':item.integrity}</p>}
         <h3>Access history</h3>
         {data.audit
           .filter((h) => h.text.endsWith(' ' + item.id))
@@ -177,13 +178,13 @@ export default function Evidence() {
                 {e.type} · {e.incident}
               </strong>
               <small className="block">
-                {e.camera} · {format(e.time)}
+                {e.camera} · {format(e.time)} {e.integrity}
               </small>
             </button>
           )
         })}
       </div>
-      {item && <Viewer item={item} close={() => view(undefined)} />}
+      {item && items.some(i=>i.id===item.id) && <Viewer item={item} close={() => view(undefined)} />}
     </div>
   )
 }

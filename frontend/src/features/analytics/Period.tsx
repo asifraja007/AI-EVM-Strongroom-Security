@@ -10,8 +10,8 @@ export function usePeriod() {
   const custom = range === 'Custom'
   const from = custom
       ? start
-      : shift(today, range === 'Today' ? 0 : range === 'Last 7 days' ? -6 : -29),
-    to = custom ? end : today
+      : shift(today, range === 'Today' ? 0 : range === 'Yesterday' ? -1 : range === 'Last 7 days' ? -6 : -29),
+    to = custom ? end : range==='Yesterday'? shift(today,-1):today
   const invalid = !from || !to || from > to || to > today
   const control = (
     <div className="row no-print">
@@ -19,7 +19,7 @@ export function usePeriod() {
         label="Date range"
         value={range}
         set={select}
-        items={['Today', 'Last 7 days', 'Last 30 days', 'Custom']}
+        items={['Today','Yesterday', 'Last 7 days', 'Last 30 days', 'Custom']}
       />
       {custom && (
         <>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import {Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Badge, Empty, Modal, Select } from '../../components/ui/Controls'
 import { useWorkspace } from '../../hooks/workspace'
@@ -26,7 +26,7 @@ export function Simulate() {
   )
 }
 function Detail({ item: i, close }: { item: Incident; close: () => void }) {
-  const { data, busy, save, operator } = useWorkspace()
+  const { data, busy, save, operator,session } = useWorkspace()
   const [note, set] = useState(''),
     [media, view] = useState('')
   const file = data.evidence.find((e) => e.id === media)
@@ -46,7 +46,7 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
     })
   }
   return (
-    <Modal drawer title={i.id + ' · Perimeter crossing'} close={close}>
+    <Modal drawer title={i.id + ' · '+(i.classification||'Perimeter crossing')} close={close}>
       <div className="stack">
         <div className="row">
           <Badge value={i.severity} />
@@ -70,6 +70,8 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
           <br />
           <small>{format(i.time)}</small>
         </p>
+        {i.classification&&<><p>{i.test?'Controlled test · ':''}{i.site} / {i.cameraName} · {i.zoneId} rev {i.revision}</p><small>Temporary track {i.track} · HOG score {i.score} · Human review required</small>
+          <Link className="link" to={'/dashboard/reports?incident='+i.id}>Incident report →</Link></>}
         <div className="row">
           {data.evidence
             .filter((e) => e.incident === i.id)
@@ -93,7 +95,7 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
               >
                 <option value="">Unassigned</option>
                 {data.users
-                  .filter((u) => u.enabled && u.role !== 'Auditor')
+                  .filter((u) => u.enabled && u.role !== 'Auditor' && (!u.site || u.site===i.site))
                   .map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.name}
@@ -125,10 +127,10 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
                   Investigate
                 </button>
               )}
-              <button className="btn" onClick={() => status('Resolved')}>
+              <button className="btn" disabled={!session.demo&&i.status==='New'} onClick={() => status('Resolved')}>
                 Resolve
               </button>
-              <button className="btn" onClick={() => status('False Positive')}>
+              <button className="btn" disabled={!session.demo&&i.status==='New'} onClick={() => status('False Positive')}>
                 False positive
               </button>
             </div>
@@ -136,6 +138,7 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
         ) : (
           <p>Assigned to {data.users.find((u) => u.id === i.assignee)?.name || 'no officer'}</p>
         )}
+        {i.ack&&<small>Acknowledged {format(i.ack)} {i.resolved&&" · Closed "+format(i.resolved)}</small>}
         <h3>Incident history</h3>
         {i.history
           .slice()

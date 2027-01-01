@@ -6,7 +6,7 @@ export function Timeline({ items, recent = false }: { items: Incident[]; recent?
   return (
     <section className="panel">
       <div className="row between">
-        <h2>{recent ? 'Recent incidents' : 'Event timeline'}</h2>
+        <h2>{recent ? 'Open incidents' : 'Event timeline'}</h2>
         <Link className="link text-sm" to="/dashboard/incidents">
           View all →
         </Link>

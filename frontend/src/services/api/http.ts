@@ -1,4 +1,4 @@
-export const base = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '')
+export const base = (import.meta.env.VITE_API_BASE_URL || window.location.origin).replace(/\/$/, '')
 export const demoAllowed = import.meta.env.VITE_DEMO_MODE !== 'false'
 export class ServiceError extends Error {
   constructor(public status: number) {
@@ -9,7 +9,7 @@ export class ServiceError extends Error {
           ? 'Access denied.'
           : status === 409
             ? 'Record changed. Refresh and try again.'
-            : 'Service unavailable. Check your connection and try again.',
+            : status===422?'Invalid fields. Check your input.':status===429?'Too many attempts. Please wait.': 'Service unavailable. Check your connection and try again.',
     )
   }
 }
@@ -26,7 +26,7 @@ export async function request<T>(
       cache: 'no-store',
       method,
       signal: AbortSignal.timeout(12000),
-      headers: body ? { 'Content-Type': 'application/json' } : {},
+      headers: { 'X-Matkavach': '1', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     })
   } catch {

@@ -34,6 +34,7 @@ export function scope(all: Data, site: string) {
   return {
     ...all,
     cameras,
+    audit:all.audit.filter(h=>!h.site || h.site===site),
     zones: all.zones.filter(matches),
     evidence: all.evidence.filter(matches),
     incidents: all.incidents.filter(matches),

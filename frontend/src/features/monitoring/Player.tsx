@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Camera as Snapshot, Maximize2, VideoOff, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Link } from 'react-router-dom'
-import { format } from '../../store/preferences'
+import { Frames } from './Frames'
 import { isOpen, type Camera } from '../../types/domain'
 import { useWorkspace } from '../../hooks/workspace'
 import './player.css'
@@ -29,29 +29,26 @@ export default function Player({
   const { session, data, save, admin } = useWorkspace()
   const ref = useRef<HTMLDivElement>(null)
   const [state, set] = useState<'Loading' | 'Ready' | 'Reconnecting' | 'Failed'>('Loading'),
-    [retry, attempt] = useState(0),
-    [time, tick] = useState(Date.now)
-  const online = c.state === 'Online'
+    [retry, attempt] = useState(0)
+  const gateway=!!c.stream && c.transport==='frames' && !session.demo
+  const online = c.state === 'Online'||gateway
+  const ready=useCallback((ok:boolean)=>set(ok?'Ready':'Failed'),[])
   const critical = data.incidents.find(
     (incident) => incident.camera === c.id && incident.severity === 'Critical' && isOpen(incident),
   )
   const simulated = session.demo,
     clip = simulated && c.image === 0
-  useEffect(() => {
-    const t = setInterval(() => tick(Date.now()), 1000)
-    return () => clearInterval(t)
-  }, [])
   function snapshot() {
-    const src = ref.current?.querySelector('img,video') as HTMLImageElement | HTMLVideoElement
+    const src = ref.current?.querySelector('img,video,canvas') as HTMLCanvasElement | HTMLImageElement | HTMLVideoElement
     if (!src) return
     const canvas = document.createElement('canvas')
-    canvas.width = 1280
-    canvas.height = 720
+    canvas.width = src instanceof HTMLVideoElement?src.videoWidth:src instanceof HTMLImageElement?src.naturalWidth:src.width
+    canvas.height = src instanceof HTMLVideoElement?src.videoHeight:src instanceof HTMLImageElement?src.naturalHeight:src.height
     try {
-      canvas.getContext('2d')!.drawImage(src, 0, 0, 1280, 720)
+      canvas.getContext('2d')!.drawImage(src, 0, 0, canvas.width, canvas.height)
       canvas.toBlob((b) => {
         if (b) {
-          download(b, c.id + '-' + time + '.png')
+          download(b, c.id + '-' + Date.now() + '.png')
           toast.success('Snapshot saved locally')
         }
       })
@@ -70,9 +67,10 @@ export default function Player({
   return (
     <div
       className="feed"
+      style={gateway && c.resolution?{aspectRatio:c.resolution.replace('x',' / ')}:undefined}
       data-selected={selected}
       ref={ref}
-      aria-label={c.name + ' · ' + (online ? (state === 'Ready' ? 'Online' : state) : c.state)}
+      aria-label={c.name + ' · ' + (online ? (state === 'Ready' ? c.state : state) : c.state)}
     >
       <div className="feed-title">
         <Link title={c.name} to={'/dashboard/live?camera=' + encodeURIComponent(c.id)}>
@@ -89,11 +87,11 @@ export default function Player({
         )}
         <span data-state={online ? state : c.state}>
           <i />
-          {online ? (state === 'Ready' ? 'Online' : state) : c.state}
+          {online ? (state === 'Ready' ? c.state : state) : c.state}
         </span>
       </div>
       {online &&
-        (simulated && !clip ? (
+        (gateway?<Frames key={c.id} camera={c} ready={ready} full={selected} overlays={overlays}/>:simulated && !clip ? (
           <img
             key={retry}
             alt={c.name}
@@ -123,16 +121,16 @@ export default function Player({
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Active perimeters">
           {data.zones
             .filter((z) => z.camera === c.id && z.enabled)
-            .map((z) => (
-              <polygon
+            .map((z) => {const Shape=z.kind==='Line'?'polyline':'polygon';return (
+              <Shape
                 key={z.id}
                 points={z.points.map(([x, y]) => x * 100 + ',' + y * 100).join(' ')}
               />
-            ))}
+            )})}
         </svg>
       )}
       {clip && overlays && online && state === 'Ready' && <Track player={ref.current} />}
-      {(!online || state !== 'Ready' || (!simulated && !c.stream)) && (
+      {(!online || (!gateway && state !== 'Ready') || (!simulated && !c.stream)) && (
         <div className="feed-state">
           <VideoOff size={22} />
           {!online ? c.state : !simulated && !c.stream ? 'Stream unavailable' : state}
@@ -147,7 +145,7 @@ export default function Player({
       <div className="feed-foot">
         <time>
           {simulated && <span>SIM</span>}
-          {format(time, true)}
+          {simulated?(clip?'Staged clip':'Still'):!gateway?'Timestamp unavailable':''}
         </time>
         <div>
           {online && state === 'Ready' && (

@@ -8,6 +8,7 @@ export interface User {
   id: string
   name: string
   email: string
+  site?: string
   role: Role
   enabled: boolean
 }
@@ -21,7 +22,17 @@ export interface Camera {
   name: string
   site: string
   area: string
-  state: 'Online' | 'Offline' | 'Maintenance'
+  state: 'Online' | 'Offline' | 'Maintenance' | 'Connecting' | 'Reconnecting' | 'Degraded' | 'Frozen stream' | 'Stream unavailable'
+  source?: string
+  enabled?: boolean
+  location?: string
+  test?: boolean
+  lastFrame?: number
+  resolution?: string
+  fps?: number
+  inferenceMs?: number
+  warning?: string
+  transport?: 'frames'
   image?: number
   stream?: string
 }
@@ -32,9 +43,17 @@ export interface Zone {
   camera: string
   severity: Severity
   enabled: boolean
+  kind?: 'Polygon'|'Line'
+  direction?: 'Both'|'Entry'|'Exit'
+  tolerance?: number
+  dwell?: number
+  start?: string
+  end?: string
+  revision?: number
   points: Point[]
 }
 export interface Entry {
+  site?:string
   time: number
   actor: string
   text: string
@@ -43,6 +62,14 @@ export interface Incident {
   id: string
   camera: string
   zone: string
+  site?: string
+  cameraName?: string
+  zoneId?: string
+  revision?: number
+  classification?: string
+  score?: number
+  track?: string
+  test?: boolean
   time: number
   severity: Severity
   status: Status
@@ -64,6 +91,13 @@ export interface Health {
   engine: boolean | null
   storage?: number
   pending?: number
+  warning?: string
+  cpu?: number
+  memory?: number
+  heartbeat?: number
+  lastEvent?: number
+  database?: boolean
+  lastSync?: number
 }
 export interface Data {
   cameras: Camera[]

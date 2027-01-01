@@ -14,18 +14,18 @@ const Charts = lazy(() => import('../../components/charts/Charts'))
 export default function Overview() {
   const { data, operator } = useWorkspace(),
     { control, from, to, invalid } = usePeriod()
-  const current = windowData(data, from, to),
-    items = current.incidents
+  const current = windowData(data, from, to)
   const online = data.cameras.filter((c) => c.state === 'Online').length,
     offline = data.cameras.filter((c) => c.state === 'Offline').length,
-    open = items.filter(isOpen),
+    open = data.incidents.filter(isOpen),
+    degraded = data.cameras.filter(c=>!['Offline','Online','Maintenance'].includes(c.state)).length,
     zones = data.zones.filter((z) => z.enabled)
   const health = data.health
   const critical = open.filter((i) => i.severity === 'Critical').length
   const systemState =
     health.engine === null || health.backend === null
       ? 'Unknown'
-      : health.engine && health.backend && !offline
+      : health.engine && health.backend && !offline && !degraded && !health.pending && !health.warning
         ? 'Healthy'
         : 'Degraded'
   return (
@@ -33,12 +33,11 @@ export default function Overview() {
       <div className="row between">
         <h1>Overview</h1>
         <div className="row">
-          {control}
+          
           <Simulate />
         </div>
       </div>
-      {!invalid && (
-        <>
+
           <div className="metrics">
             <div className="metric">
               <Cctv size={18} />
@@ -46,7 +45,7 @@ export default function Overview() {
               <strong>{data.cameras.length}</strong>
               <small>
                 <b data-level={online ? 'normal' : undefined}>{online}</b> online · <b>{offline}</b>{' '}
-                offline · {data.cameras.length - online - offline} maintenance
+                offline · {degraded} degraded · {data.cameras.length-online-offline-degraded} maintenance
               </small>
             </div>
             <div className="metric">
@@ -55,7 +54,7 @@ export default function Overview() {
               <strong>{open.length}</strong>
               <small>
                 <b data-level={critical ? 'critical' : undefined}>{critical}</b> critical ·{' '}
-                {open.filter((i) => i.status === 'Acknowledged').length} acknowledged
+                {open.filter((i) => i.status === 'Acknowledged').length} acknowledged · {open.filter(i=>!i.assignee).length} unassigned
               </small>
             </div>
             <Link className="metric" to="zones">
@@ -88,10 +87,10 @@ export default function Overview() {
                 </div>
               </section>
             )}
-            <Timeline items={items.slice(0, 4)} recent />
+            <Timeline items={open} recent />
           </div>
           <div className="columns">
-            <Timeline items={items} />
+            <Timeline items={data.incidents} />
             <section className="panel">
               <h2>Active security zones</h2>
               {zones.map((z) => (
@@ -109,11 +108,10 @@ export default function Overview() {
               {!zones.length && <Empty />}
             </section>
           </div>
-          <Suspense fallback={<div className="skeleton" />}>
+<div className="row between"><h2>Historical activity</h2>{control}</div>
+ {!invalid && <Suspense fallback={<div className="skeleton" />}>
             <Charts data={current} />
-          </Suspense>
-        </>
-      )}
+          </Suspense>}
     </div>
   )
 }

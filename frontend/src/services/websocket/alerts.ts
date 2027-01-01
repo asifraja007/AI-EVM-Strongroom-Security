@@ -10,6 +10,7 @@ export class AlertSocket {
   private timer?: number
   private tries = 0
   private stopped = false
+  private cursor=''
   private seen = new Set<string>()
   constructor(
     private url: string,
@@ -21,7 +22,7 @@ export class AlertSocket {
     if (this.stopped) return
     this.status(this.tries ? 'Reconnecting' : 'Connecting')
     try {
-      const socket = (this.socket = new WebSocket(this.url))
+      const socket = (this.socket = new WebSocket(this.cursor?this.url+(this.url.includes('?')?'&':'?')+'after='+encodeURIComponent(this.cursor):this.url))
       socket.onopen = () => {
         this.tries = 0
         this.status('Connected')
@@ -31,6 +32,7 @@ export class AlertSocket {
         try {
           const a = eventSchema.parse(JSON.parse(e.data))
           if (this.seen.has(a.eventId)) return
+          this.cursor=a.eventId
           this.seen.add(a.eventId)
           if (this.seen.size > 1000) this.seen.delete(this.seen.values().next().value!)
           this.receive(a)

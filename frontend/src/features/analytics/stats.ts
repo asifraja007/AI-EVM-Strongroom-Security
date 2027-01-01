@@ -5,6 +5,7 @@ export function shift(date: string, n: number) {
 }
 export function windowData(data: Data, from: string, to: string) {
   const within = ({ time }: { time: number }) => {
+    if(!Number.isFinite(new Date(time).getTime())) return false
     const d = dateKey(time)
     return d >= from && d <= to
   }
@@ -23,7 +24,7 @@ function meanMinutes(items: Incident[], field: Milestone) {
     count = 0
   for (const incident of items) {
     const end = incident[field]
-    if (end !== undefined && end >= incident.time) {
+    if (end !== undefined && Number.isFinite(end) && Number.isFinite(incident.time) && end >= incident.time) {
       total += end - incident.time
       count++
     }
@@ -35,6 +36,7 @@ function meanMinutes(items: Incident[], field: Milestone) {
 export function dailyDurations(items: Incident[], field: Milestone, timezone: string) {
   const dates = new Map<string, Incident[]>()
   for (const incident of items) {
+    if(!Number.isFinite(new Date(incident.time).getTime())) continue
     const key = dateKey(incident.time, timezone)
     if (!dates.has(key)) dates.set(key, [])
     dates.get(key)!.push(incident)
