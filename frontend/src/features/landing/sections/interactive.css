@@ -63,6 +63,7 @@
   margin: 14px 0;
 }
 .hotspot {
+  visibility: hidden;
   background: var(--primary-subtle);
   border-radius: 50%;
   color: var(--primary-hover);

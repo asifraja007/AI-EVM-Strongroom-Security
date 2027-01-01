@@ -67,6 +67,7 @@ export interface Entry {
   text: string
 }
 export interface Incident {
+  version?: number
   id: string
   camera: string
   zone: string
@@ -108,6 +109,7 @@ export interface Health {
   lastSync?: number
 }
 export interface Data {
+  historyVersion?: string
   cameras: Camera[]
   users: User[]
   zones: Zone[]

@@ -32,10 +32,10 @@ export default function Zones() {
   const blocker = useBlocker(dirty)
   useEffect(() => {
     if (blocker.state === 'blocked') {
-      if (confirm('Discard unsaved zone edits?')) blocker.proceed()
+      if (confirm(t('Discard unsaved zone edits?'))) blocker.proceed()
       else blocker.reset()
     }
-  }, [blocker])
+  }, [blocker, t])
   useEffect(() => {
     if (!dirty) return
     const warn = (e: BeforeUnloadEvent) => {
@@ -64,7 +64,7 @@ export default function Zones() {
     }
   }, [c, dirty, data.cameras, data.zones, resetDraft])
   function load(z: Zone) {
-    if (!dirty || confirm('Discard unsaved zone edits?')) resetDraft(z)
+    if (!dirty || confirm(t('Discard unsaved zone edits?'))) resetDraft(z)
   }
   function change(next: Point[]) {
     record([...history, points])
@@ -76,7 +76,7 @@ export default function Zones() {
   }
   async function commit() {
     if (!!draft.start !== !!draft.end || (draft.start && draft.start === draft.end))
-      return toast.error('Provide two distinct UTC times or clear both.')
+      return toast.error(t('Provide two distinct UTC times or clear both.'))
     if (
       (draft.tolerance ?? 0) < 0 ||
       (draft.tolerance ?? 0) > 0.1 ||
@@ -84,14 +84,14 @@ export default function Zones() {
       (draft.dwell ?? 0) > 86400 ||
       !Number.isInteger(draft.dwell ?? 0)
     )
-      return toast.error('Check tolerance and dwell time.')
+      return toast.error(t('Check tolerance and dwell time.'))
     if (!validBoundary(points, draft.kind) || !draft.name.trim())
       return toast.error(
         line
-          ? 'Name the zone and draw a line between two distinct points.'
-          : 'Name the zone and draw a non-intersecting polygon with at least three points.',
+          ? t('Name the zone and draw a line between two distinct points.')
+          : t('Name the zone and draw a non-intersecting polygon with at least three points.'),
       )
-    if (!session.demo && !confirm('Save this perimeter revision for monitoring?')) return
+    if (!session.demo && !confirm(t('Save this perimeter revision for monitoring?'))) return
     const value = { ...draft, id: draft.id || 'Z-' + Date.now(), name: draft.name.trim() }
     if (await save({ op: 'zone', create: !draft.id, value }, 'Zone saved'))
       resetDraft(session.demo ? value : { ...value, revision: (draft.revision ?? 0) + 1 })
@@ -100,7 +100,7 @@ export default function Zones() {
     const r = e.currentTarget.getBoundingClientRect()
     return normalized((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
   }
-  if (!data.cameras.length) return <Empty>No cameras configured.</Empty>
+  if (!data.cameras.length) return <Empty>{t('No cameras configured.')}</Empty>
   return (
     <div className="stack">
       <h1>{t('Perimeter Zones')}</h1>
@@ -112,7 +112,7 @@ export default function Zones() {
             load(data.zones.find((z) => z.camera === e.target.value) || blank(e.target.value))
           }
         >
-          {!c && <option value="">Choose a camera</option>}
+          {!c && <option value="">{t('Choose a camera')}</option>}
           {data.cameras.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -141,7 +141,7 @@ export default function Zones() {
           <section className="panel stack content-start">
             <div className="row between">
               <h2>{t(preview ? 'Preview' : 'Restricted boundary')}</h2>
-              {dirty && <span className="micro">Unsaved</span>}
+              {dirty && <span className="micro">{t('Unsaved')}</span>}
             </div>
             <div
               className="boundary"
@@ -154,12 +154,12 @@ export default function Zones() {
               ) : c.stream ? (
                 <video src={c.stream} muted playsInline autoPlay />
               ) : (
-                <Empty>Stream unavailable</Empty>
+                <Empty>{t('Stream unavailable')}</Empty>
               )}
               <svg
                 viewBox="0 0 800 450"
                 preserveAspectRatio="none"
-                aria-label="Zone drawing area"
+                aria-label={t('Zone drawing area')}
                 onPointerDown={(e) => {
                   if (preview) {
                     walk(path.length === 2 ? [position(e)] : [...path, position(e)])
@@ -204,7 +204,7 @@ export default function Zones() {
                       r={10}
                       tabIndex={0}
                       role="button"
-                      aria-label={'Vertex ' + (i + 1)}
+                      aria-label={t('Vertex') + ' ' + (i + 1)}
                       onPointerDown={(e) => {
                         drag.current = { index: i, points }
                         e.currentTarget.setPointerCapture(e.pointerId)
@@ -230,14 +230,16 @@ export default function Zones() {
               </svg>
             </div>
             <p className="muted">
-              {points.length} points ·{' '}
+              {points.length} {t('points')} ·{' '}
               {editing
-                ? 'Click to add points. Drag or use arrow keys to adjust. Delete removes a focused point.'
-                : 'Preview only'}
+                ? t(
+                    'Click to add points. Drag or use arrow keys to adjust. Delete removes a focused point.',
+                  )
+                : t('Preview only')}
             </p>
             {preview && (
               <p role="status">
-                Geometry test only · No incidents · {testPath(points, path, draft.kind)}
+                {t('Geometry test only · No incidents')} · {testPath(points, path, draft.kind)}
               </p>
             )}
             {editing && (
@@ -315,7 +317,7 @@ export default function Zones() {
                     items={['Polygon', 'Line']}
                     value={draft.kind || 'Polygon'}
                     set={(v) => {
-                      if (!points.length || confirm('Clear points to change shape?')) {
+                      if (!points.length || confirm(t('Clear points to change shape?'))) {
                         set({ ...draft, kind: v as Zone['kind'], points: [], dwell: 0 })
                         record([])
                         redo([])
@@ -334,7 +336,9 @@ export default function Zones() {
                 </label>
               </div>
               {line && (
-                <small>Entry crosses to the right of the directed line from vertex 1 to 2.</small>
+                <small>
+                  {t('Entry crosses to the right of the directed line from vertex 1 to 2.')}
+                </small>
               )}
               <label className="field">
                 {t('Severity')}
@@ -359,7 +363,7 @@ export default function Zones() {
                 </summary>
                 <div className="stack">
                   <label className="field">
-                    Boundary tolerance (0–0.1)
+                    {t('Boundary tolerance (0–0.1)')}
                     <input
                       type="number"
                       step=".001"
@@ -371,7 +375,7 @@ export default function Zones() {
                   </label>
                   {!line && (
                     <label className="field">
-                      Dwell seconds (0 disables)
+                      {t('Dwell seconds (0 disables)')}
                       <input
                         type="number"
                         min={0}
@@ -383,7 +387,7 @@ export default function Zones() {
                   )}
                   {(['start', 'end'] as const).map((k) => (
                     <label className="field" key={k}>
-                      Daily {k} · UTC
+                      {t(k === 'start' ? 'Daily start' : 'Daily end')} · UTC
                       <input
                         type="time"
                         value={draft[k] || ''}
@@ -391,7 +395,7 @@ export default function Zones() {
                       />
                     </label>
                   ))}
-                  <small>Both times blank means continuous monitoring.</small>
+                  <small>{t('Both times blank means continuous monitoring.')}</small>
                 </div>
               </details>
             </fieldset>
@@ -435,7 +439,7 @@ export default function Zones() {
                     disabled={busy}
                     onClick={async () => {
                       if (
-                        confirm('Delete this zone?') &&
+                        confirm(t('Delete this zone?')) &&
                         (await save({ op: 'delete', value: draft.id }, 'Zone deleted'))
                       )
                         resetDraft(blank(c.id))
@@ -449,7 +453,9 @@ export default function Zones() {
           </div>
         </div>
       ) : (
-        <Empty>Select a camera at this site or return to the previous site to resume editing.</Empty>
+        <Empty>
+          {t('Select a camera at this site or return to the previous site to resume editing.')}
+        </Empty>
       )}
     </div>
   )

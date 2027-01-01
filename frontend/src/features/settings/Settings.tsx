@@ -19,7 +19,7 @@ export default function Settings() {
         throw Error()
       p.set({ desktop: !p.desktop })
     } catch {
-      toast.error('Browser notification permission unavailable.')
+      toast.error(t('Browser notification permission unavailable.'))
     }
   }
   return (
@@ -29,7 +29,7 @@ export default function Settings() {
         <section className="panel stack">
           <h2>{t('Profile and display')}</h2>
           <p>
-            {session.user.name} · {session.user.role}
+            {session.user.name} · {t(session.user.role)}
             <br />
             {session.user.email}
           </p>
@@ -63,7 +63,7 @@ export default function Settings() {
             <input type="checkbox" checked={p.motion} onChange={() => p.set({ motion: !p.motion })} />
             {t('Reduce motion')}
           </label>
-          <small>Preferences save automatically on this device.</small>
+          <small>{t('Preferences save automatically on this device.')}</small>
         </section>
         <div className="stack">
           <section className="panel stack">
@@ -85,20 +85,22 @@ export default function Settings() {
                 onClick={async () => {
                   try {
                     await request('auth/revoke-others', 'POST')
-                    toast.success('Other sessions revoked')
+                    toast.success(t('Other sessions revoked'))
                   } catch {
-                    toast.error('Session update failed')
+                    toast.error(t('Session update failed'))
                   }
                 }}
               >
-                Sign out other sessions
+                {t('Sign out other sessions')}
               </button>
             )}
-            <p>Expires {format(session.expires)}</p>
+            <p>
+              {t('Expires')} {format(session.expires)}
+            </p>
             <button
               className="btn"
               onClick={() => {
-                if (confirm('End this session?')) logout()
+                if (confirm(t('End this session?'))) logout()
               }}
             >
               {t('Sign out')}

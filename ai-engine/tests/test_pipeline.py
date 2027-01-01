@@ -94,6 +94,36 @@ def test_real_hog_on_fictional_clip():
     assert [e["classification"] for e in events] == ["Exit"]
 
 
+def test_file_sampling_is_independent_of_detector_speed(monkeypatch):
+    import time
+    from types import SimpleNamespace
+
+    camera = Capture({}, {"kind": "file"}, Options(frequency=4), None)
+    frames = iter(np.full((128, 64, 3), i, np.uint8) for i in range(12))
+    samples = []
+
+    def read():
+        image = next(frames, None)
+        return image is not None, image
+
+    def detect(image):
+        samples.append(int(image[0, 0, 0]))
+        return []
+
+    # The detector falls behind the requested four samples per second.
+    ticks = iter(i / 2 for i in range(32))
+    monkeypatch.setattr(
+        "vision.capture.time",
+        SimpleNamespace(
+            monotonic=lambda: next(ticks), perf_counter=time.perf_counter, time_ns=time.time_ns
+        ),
+    )
+    source = SimpleNamespace(read=read, get=lambda _: 16)
+    clips = SimpleNamespace(sample=lambda *_: None)
+    assert camera.decode(source, SimpleNamespace(detect=detect), clips)
+    assert samples == [0, 4, 8]
+
+
 def test_sampled_video(tmp_path):
     import cv2
     from vision.capture import encode

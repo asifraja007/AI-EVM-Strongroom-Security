@@ -76,12 +76,19 @@ def record(db, event, snapshot):
     if "parent" in event:
         if not db.scalar(select(evidence.c.id).where(evidence.c.id == event["id"])):
             parent = db.execute(
-                select(incidents.c.id, events.c.time)
-                .join(events)
+                select(incidents.c.id, events.c.time, rooms.c.site)
+                .select_from(
+                    incidents.join(events).join(revisions).join(zones).join(cameras).join(rooms)
+                )
                 .where(events.c.id == event["parent"])
             ).one()
             store_media(db, event["id"], parent.id, parent.time, "Video", snapshot)
-            log(db, "Capture", "Video " + ("saved " if snapshot else "unavailable ") + event["id"])
+            log(
+                db,
+                "Capture",
+                "Video " + ("saved " if snapshot else "unavailable ") + event["id"],
+                parent.site,
+            )
         return
     if db.scalar(select(events.c.id).where(events.c.id == event["id"])):
         return
@@ -142,17 +149,24 @@ def housekeeping(db):
     # Opt-in only. Keep metadata and digest, never purge media from an open investigation.
     if days := policy["retentionDays"]:
         stmt = (
-            select(evidence.c.id)
-            .join(incidents)
+            select(evidence.c.id, rooms.c.site)
+            .select_from(
+                evidence.join(incidents)
+                .join(events)
+                .join(revisions)
+                .join(zones)
+                .join(cameras)
+                .join(rooms)
+            )
             .where(
                 incidents.c.resolved < now() - days * 86400000,
                 evidence.c.integrity != "Unavailable",
             )
             .limit(100)
         )
-        for identity in db.scalars(stmt).all():
+        for identity, site in db.execute(stmt).all():
             db.execute(delete(media).where(media.c.id == identity))
             db.execute(
                 update(evidence).where(evidence.c.id == identity).values(integrity="Unavailable")
             )
-            log(db, "Retention", "Expired media " + identity)
+            log(db, "Retention", "Expired media " + identity, site)

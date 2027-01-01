@@ -17,6 +17,7 @@ import {
   PerspectiveCamera,
 } from 'three'
 import Camera, { offsets } from './Camera'
+import { useT } from '../../../config/language'
 import Room from './Room'
 type Props = {
   progress: number
@@ -161,6 +162,8 @@ function Scene(props: Props & { labels: (HTMLButtonElement | null)[] }) {
         const x = ((projection.x + 1) * w) / 2,
           y = ((1 - projection.y) * h) / 2 + (index % 2 ? 1 : -1) * Math.min(w * 0.05, 100)
         label.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,-50%)'
+        // The initial DOM position is under the fixed navigation until the first projection.
+        label.style.visibility = 'visible'
       })
     }
     if (
@@ -227,6 +230,7 @@ class Boundary extends Component<{ children: ReactNode; fail: () => void }, { er
   }
 }
 export default function World(props: Props) {
+  const t = useT()
   const labels = useRef<(HTMLButtonElement | null)[]>([])
   const root = useRef<HTMLDivElement>(null)
   const [visible, show] = useState(true)
@@ -298,7 +302,7 @@ export default function World(props: Props) {
             ref={(el) => {
               labels.current[i] = el
             }}
-            aria-label={'Focus component 0' + (i + 1)}
+            aria-label={t('Focus component') + ' 0' + (i + 1)}
             aria-pressed={props.selected === i}
             className={
               'hotspot ' +

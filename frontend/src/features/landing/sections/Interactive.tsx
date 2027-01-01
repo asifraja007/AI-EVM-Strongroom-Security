@@ -23,7 +23,7 @@ export function Explainer({
 
   return (
     <div className="explainer">
-      <div className="eyebrow">05 / Conceptual model</div>
+      <div className="eyebrow">{t('05 / Conceptual model')}</div>
       <h2>{t('Engineered for Vigilance.')}</h2>
       <div className="parts">
         {parts.map(([name], i) => (
@@ -40,7 +40,7 @@ export function Explainer({
         ))}
       </div>
       <p aria-live="polite">
-        {selected === -1 ? 'Select a component to inspect its role.' : parts[selected][1]}
+        {t(selected === -1 ? 'Select a component to inspect its role.' : parts[selected][1])}
       </p>
       <div className="row">
         <button className="btn" onClick={toggle}>
@@ -56,13 +56,14 @@ export function Explainer({
   )
 }
 export function Fallback({ scene, spread, selected, focus }: Props & { scene: number }) {
+  const t = useT()
   if (scene !== 4 && scene !== 1) return null
   return (
     <div className={'diagram ' + (scene === 4 && spread > 0.5 ? 'open' : '')}>
       {[1, 2, 3, 0, 4, 5, 6].map((i) => (
         <button
           disabled={scene === 1}
-          aria-label={'Focus ' + parts[i][0] + ' · 0' + (i + 1)}
+          aria-label={t('Focus') + ' ' + t(parts[i][0]) + ' · 0' + (i + 1)}
           aria-pressed={selected === i}
           key={i}
           className={'piece p' + i + (selected === i ? ' active' : '')}
@@ -75,6 +76,7 @@ export function Fallback({ scene, spread, selected, focus }: Props & { scene: nu
   )
 }
 export function Detection({ progress }: { progress: number }) {
+  const t = useT()
   const breached = progress >= 2.5
   const x = 12 + Math.max(0, Math.min(1, (progress - 1.6) / 1.8)) * 60
   return (
@@ -82,7 +84,7 @@ export function Detection({ progress }: { progress: number }) {
       <img
         style={{ filter: 'blur(' + Math.max(0, 1 - Math.abs(progress - 1.5) * 3) * 4 + 'px)' }}
         src="/images/cam0.webp"
-        alt="Simulated person approaching the marked vault perimeter"
+        alt={t('Simulated person approaching the marked vault perimeter')}
       />
       <svg viewBox="0 0 800 450" aria-hidden="true">
         <polygon
@@ -106,9 +108,9 @@ export function Detection({ progress }: { progress: number }) {
         </g>
       </svg>
       <figcaption>
-        CAMERA 01 · SIMULATION <span>21:04:0{Math.floor(progress * 2)}</span>
+        {t('CAMERA 01 · SIMULATION')} <span>21:04:0{Math.floor(progress * 2)}</span>
       </figcaption>
-      <strong>{breached ? 'Crossing · Incident created' : 'Person tracked'}</strong>
+      <strong>{t(breached ? 'Crossing · Incident created' : 'Person tracked')}</strong>
     </figure>
   )
 }

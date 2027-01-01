@@ -5,8 +5,9 @@ import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useWorkspace } from '../../hooks/workspace'
 import { Badge, Empty, Modal, Select } from '../../components/ui/Controls'
+import { AuditLog } from '../../components/ui/AuditLog'
 import { roles, type Camera, type User } from '../../types/domain'
-import { format } from '../../store/preferences'
+import { format, usePrefs } from '../../store/preferences'
 import { request } from '../../services/api/http'
 function Account({ user, close }: { user: User; close: () => void }) {
   const t = useT()
@@ -25,9 +26,9 @@ function Account({ user, close }: { user: User; close: () => void }) {
               (u) => u.id !== item.id && u.email.toLowerCase() === item.email.toLowerCase(),
             )
           )
-            return toast.error('Provide a name and a unique email.')
+            return toast.error(t('Provide a name and a unique email.'))
           if (
-            confirm('Save user and role changes?') &&
+            confirm(t('Save user and role changes?')) &&
             (await save({
               op: 'user',
               create: !item.id,
@@ -70,7 +71,7 @@ function Account({ user, close }: { user: User; close: () => void }) {
         </label>
         {!session.demo && item.role !== 'Administrator' && (
           <label className="field">
-            Site access
+            {t('Site access')}
             <select
               value={item.site || ''}
               onChange={(e) => set({ ...item, site: e.target.value || undefined })}
@@ -86,7 +87,7 @@ function Account({ user, close }: { user: User; close: () => void }) {
         )}
         {!session.demo && !user.id && (
           <small>
-            Use password recovery to activate credentials. Email delivery must be configured.
+            {t('Use password recovery to activate credentials. Email delivery must be configured.')}
           </small>
         )}
         <label>
@@ -122,9 +123,9 @@ function CameraForm({ camera, close }: { camera: Camera; close: () => void }) {
         onSubmit={async (e) => {
           e.preventDefault()
           if (!item.name.trim() || !item.site.trim() || !item.area.trim())
-            return toast.error('Complete all camera fields.')
+            return toast.error(t('Complete all camera fields.'))
           if (
-            confirm('Save camera configuration?') &&
+            confirm(t('Save camera configuration?')) &&
             (await save({
               op: 'camera',
               create: !item.id,
@@ -163,19 +164,19 @@ function CameraForm({ camera, close }: { camera: Camera; close: () => void }) {
                 value={item.source || ''}
                 onChange={(e) => set({ ...item, source: e.target.value || undefined, enabled: false })}
               >
-                <option value="">Unconnected</option>
+                <option value="">{t('Unconnected')}</option>
                 {registry.data?.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.id} · {s.kind === 'file' ? 'Controlled test' : s.kind}
+                    {s.id} · {s.kind === 'file' ? t('Controlled test') : s.kind}
                   </option>
                 ))}
               </select>
             </label>
             {registry.error ? (
-              <p role="alert">Source registry unavailable</p>
+              <p role="alert">{t('Source registry unavailable')}</p>
             ) : (
               registry.data?.length === 0 && (
-                <p>Provision a source on the server before enabling capture.</p>
+                <p>{t('Provision a source on the server before enabling capture.')}</p>
               )
             )}
             <label>
@@ -185,7 +186,7 @@ function CameraForm({ camera, close }: { camera: Camera; close: () => void }) {
                 checked={!!item.enabled}
                 onChange={(e) => set({ ...item, state: 'Offline', enabled: e.target.checked })}
               />{' '}
-              Approve capture, AI monitoring and evidence storage
+              {t('Approve capture, AI monitoring and evidence storage')}
             </label>
           </>
         )}
@@ -211,6 +212,7 @@ function CameraForm({ camera, close }: { camera: Camera; close: () => void }) {
     </Modal>
   )
 }
+
 export default function Admin({ page }: { page: string }) {
   const t = useT()
 
@@ -228,16 +230,21 @@ export default function Admin({ page }: { page: string }) {
     (u) => match(u.name + u.email) && (filter === 'All roles' || filter === u.role),
   )
   const cameras = data.cameras.filter((c) => match(c.id + c.name + c.site + c.area))
-  const audit = data.audit.filter((h) => match(h.actor + h.text))
+  const site = usePrefs((s) => s.site)
   async function test(c: Camera) {
     try {
       const online = session.demo
         ? c.state === 'Online'
         : (await request<{ online: boolean }>('cameras/' + encodeURIComponent(c.id) + '/test', 'POST'))
             .online
-      toast((session.demo ? 'Simulated · ' : '') + c.name + (online ? ' reachable' : ' unavailable'))
+      toast(
+        (session.demo ? t('Simulated') + ' · ' : '') +
+          c.name +
+          ' ' +
+          t(online ? 'reachable' : 'unavailable'),
+      )
     } catch {
-      toast.error('Connection test failed. Retry when the backend is available.')
+      toast.error(t('Connection test failed. Retry when the backend is available.'))
     }
   }
   if (page === 'system-health') {
@@ -267,18 +274,19 @@ export default function Admin({ page }: { page: string }) {
     return (
       <div className="stack">
         <h1>{t('System Health')}</h1>
-        {h.warning && <p role="alert">{h.warning}</p>}
+        {h.warning && <p role="alert">{t(h.warning)}</p>}
         {data.cameras.some((c) => c.enabled && c.state !== 'Online') && (
           <p>
-            Check camera power, network, server source registry and worker capacity. Disable and
-            re-enable the source after correcting a fault.
+            {t(
+              'Check camera power, network, server source registry and worker capacity. Disable and re-enable the source after correcting a fault.',
+            )}
           </p>
         )}
         <div className="gallery">
           {rows.map(([k, v]) => (
             <div className="metric" key={k}>
-              <span>{k}</span>
-              <h2>{v}</h2>
+              <span>{t(String(k))}</span>
+              <h2>{t(String(v))}</h2>
             </div>
           ))}
         </div>
@@ -312,8 +320,9 @@ export default function Admin({ page }: { page: string }) {
       </div>
       <div className="row">
         <input
-          aria-label="Search records"
-          placeholder="Search records"
+          maxLength={200}
+          aria-label={t('Search records')}
+          placeholder={t('Search records')}
           value={q}
           onChange={(e) => search(e.target.value)}
         />
@@ -322,28 +331,16 @@ export default function Admin({ page }: { page: string }) {
         )}
       </div>
       {page === 'audit-logs' ? (
-        <section className="panel">
-          {!audit.length && <Empty />}
-          {audit.map((h, n) => (
-            <div key={n} className="list-item">
-              <span>
-                <small>
-                  {format(h.time)} · {h.actor}
-                </small>
-                {h.text}
-              </span>
-            </div>
-          ))}
-        </section>
+        <AuditLog key={JSON.stringify([site, q])} query={q} site={site} />
       ) : page === 'users' ? (
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="User accounts">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={t('User accounts')}>
           <table>
             <thead>
               <tr>
-                <th>User</th>
-                <th>Role</th>
+                <th>{t('User')}</th>
+                <th>{t('Role')}</th>
                 <th>{t('Status')}</th>
-                <th>Actions</th>
+                <th>{t('Actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -353,13 +350,13 @@ export default function Admin({ page }: { page: string }) {
                     {u.name}
                     <small className="block">{u.email}</small>
                   </td>
-                  <td>{u.role}</td>
+                  <td>{t(u.role)}</td>
                   <td>
                     <Badge value={u.enabled ? 'Enabled' : 'Disabled'} />
                   </td>
                   <td>
                     {u.id === session.user.id ? (
-                      'Current session'
+                      t('Current session')
                     ) : (
                       <button className="btn" onClick={() => edit(u)}>
                         {t('Edit user')}
@@ -384,20 +381,21 @@ export default function Admin({ page }: { page: string }) {
               <div>
                 <h2>{c.name}</h2>
                 <small>
-                  {c.site} · {c.area} {c.location} {c.test ? ' · Controlled test' : ''}
+                  {c.site} · {c.area} {c.location} {c.test ? ' · ' + t('Controlled test') : ''}
                 </small>
               </div>
               {!session.demo && (
                 <div className="stack">
                   <small>
-                    {c.resolution || 'No frame'} · {c.fps ?? '—'} sampled fps · {c.inferenceMs ?? '—'}{' '}
-                    ms inference
+                    {c.resolution || t('No frame')} · {c.fps ?? '—'} sampled fps ·{' '}
+                    {c.inferenceMs ?? '—'} ms inference
                     <br />
-                    Last changed frame · {c.lastFrame ? format(c.lastFrame) : 'Unavailable'}
+                    {t('Last changed frame')} · {c.lastFrame ? format(c.lastFrame) : t('Unavailable')}
                     <br />
-                    {data.zones.filter((z) => z.enabled && z.camera === c.id).length} enabled zones
+                    {data.zones.filter((z) => z.enabled && z.camera === c.id).length}{' '}
+                    {t('enabled zones')}
                   </small>
-                  {c.warning && <p role="alert">{c.warning}</p>}
+                  {c.warning && <p role="alert">{t(c.warning)}</p>}
                 </div>
               )}
               {admin && (
@@ -422,7 +420,7 @@ export default function Admin({ page }: { page: string }) {
                         )
                       }
                     >
-                      {c.state === 'Online' ? 'Simulate offline' : 'Reconnect'}
+                      {t(c.state === 'Online' ? 'Simulate offline' : 'Reconnect')}
                     </button>
                   )}
                 </div>

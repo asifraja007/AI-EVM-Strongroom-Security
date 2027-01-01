@@ -2,6 +2,31 @@
 
 Use the [local setup](../README.md) to install packages. Tests require the repository's fictional WebM and no physical camera. Use an isolated development shell without production credentials or a configured external database. Browser tests start their own loopback servers. Leave ports 4173 and 18146 free. Install Chromium once in the frontend directory with `npx playwright install chromium`. Linux hosts without system libraries may need `npx playwright install --with-deps chromium`.
 
+## Windows validation
+
+From the repository root, after installing the dependencies described in the [quick start](../README.md), use a development shell without an external database or configured sources.
+
+```powershell
+$env:MAT_ENV = 'development'
+$env:MAT_DATA = Join-Path $PWD ('.runtime\validation-' + [guid]::NewGuid())
+.\.venv\Scripts\ruff.exe check backend ai-engine infrastructure/scripts/dev.py
+.\.venv\Scripts\mypy.exe backend/app ai-engine/vision
+.\.venv\Scripts\alembic.exe upgrade head
+.\.venv\Scripts\alembic.exe check
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe ai-engine/main.py frontend/public/images/crossing.webm
+Set-Location frontend
+$env:MAT_BROWSER_PATH = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd run test
+npm.cmd run build
+npm.cmd run test:e2e
+.\node_modules\.bin\playwright.cmd test -c playwright.stack.config.ts --output=test-results-stack
+```
+
+The browser path is optional. Omit it when using Playwright's own installed Chromium. The stack test sets up a temporary database, isolated accounts and the approved recording. It also searches the camera registration in the audit log. The separate mobile test exports and restores placements, switches to Hindi and checks seven routes for horizontal overflow.
+
 ## Server, database and computer vision
 
 Run from the repository root. The subshell keeps the scratch SQLite location separate from the exercise database.

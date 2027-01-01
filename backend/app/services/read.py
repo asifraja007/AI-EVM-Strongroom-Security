@@ -1,7 +1,8 @@
 from collections import defaultdict
+from itertools import batched
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 
 from app.database import now
 from app.database.schema import (
@@ -95,10 +96,10 @@ def incident(db, user, identity):
 def incident_rows(db, user, stmt=incident_query):
     rows = [dict(r) for r in db.execute(scoped(stmt, user, rooms.c.site)).mappings()]
     entries = defaultdict(list)
-    if rows:
+    for batch in batched(rows, 500):
         for h in db.execute(
             select(history)
-            .where(history.c.incident.in_([i["id"] for i in rows]))
+            .where(history.c.incident.in_([i["id"] for i in batch]))
             .order_by(history.c.seq)
         ).mappings():
             entries[h["incident"]].append(dict(h))
@@ -120,7 +121,7 @@ def accounts(db, user):
     ]
 
 
-def evidence_rows(db, user):
+def evidence_rows(db, user, incident_ids=None):
     stmt = select(
         evidence.c.id,
         evidence.c.incident,
@@ -131,12 +132,42 @@ def evidence_rows(db, user):
     ).select_from(
         evidence.join(incidents).join(events).join(revisions).join(zones).join(cameras).join(rooms)
     )
-    return [
-        dict(r)
-        for r in db.execute(
-            scoped(stmt, user, rooms.c.site).order_by(evidence.c.time.desc())
-        ).mappings()
-    ]
+    if incident_ids is not None:
+        stmt = stmt.where(evidence.c.incident.in_(incident_ids))
+    stmt = scoped(stmt, user, rooms.c.site).order_by(evidence.c.time.desc(), evidence.c.id)
+    return [dict(r) for r in db.execute(stmt).mappings()]
+
+
+def history_page(db, user, limit, before, after_id):
+    stmt = incident_query.order_by(events.c.time.desc(), incidents.c.id)
+    if before is not None:
+        stmt = stmt.where(
+            or_(
+                events.c.time < before,
+                and_(events.c.time == before, incidents.c.id > after_id),
+            )
+        )
+    rows = incident_rows(db, user, stmt.limit(limit + 1))
+    page = rows[:limit]
+    return dict(
+        incidents=page,
+        evidence=evidence_rows(db, user, [row["id"] for row in page]) if page else [],
+        more=len(rows) > limit,
+    )
+
+
+def audit_page(db, user, limit, before, query, site, evidence_id):
+    stmt = scoped(select(audit), user, audit.c.site)
+    if before is not None:
+        stmt = stmt.where(audit.c.seq < before)
+    if site:
+        stmt = stmt.where((audit.c.site == site) | audit.c.site.is_(None))
+    if query:
+        stmt = stmt.where((audit.c.actor + audit.c.text).icontains(query, autoescape=True))
+    if evidence_id:
+        stmt = stmt.where(audit.c.text.endswith(" " + evidence_id, autoescape=True))
+    rows = db.execute(stmt.order_by(audit.c.seq.desc()).limit(limit + 1)).mappings().all()
+    return dict(entries=rows[:limit], before=rows[limit - 1]["seq"] if len(rows) > limit else None)
 
 
 def audit_rows(db, user):
@@ -152,17 +183,20 @@ def audit_rows(db, user):
     )
 
 
-def health(db, runtime):
+def health(db, runtime, user):
+    source = events.join(revisions).join(zones).join(cameras).join(rooms)
+    last_event = select(func.max(events.c.time)).select_from(source)
+    last_sync = select(func.max(sync.c.time)).select_from(source.join(sync))
     return {
         **runtime.health(),
         "database": True,
         "backend": True,
-        "lastEvent": db.scalar(select(func.max(events.c.time))),
-        "lastSync": db.scalar(select(func.max(sync.c.time))),
+        "lastEvent": db.scalar(scoped(last_event, user, rooms.c.site)),
+        "lastSync": db.scalar(scoped(last_sync, user, rooms.c.site)),
     }
 
 
-def overview(db, user, runtime):
+def overview(db, user, runtime, paged=False):
     sources = camera_rows(db, user, runtime)
     ids = [r["id"] for r in sources]
     observations = (
@@ -171,14 +205,23 @@ def overview(db, user, runtime):
         .order_by(samples.c.time.desc())
         .limit(20000)
     )
+    # All changes to incidents and media metadata append a site audit entry in the
+    # same transaction. Count also detects commits that arrive out of sequence.
+    version = None
+    if paged:
+        count = db.scalar(scoped(select(func.count()).select_from(audit), user, audit.c.site))
+        version = f"{user['id']}:{user['site']}:{count}"
     return dict(
+        historyVersion=version,
         cameras=sources,
         zones=zone_rows(db, ids),
-        incidents=incident_rows(db, user, incident_query.order_by(events.c.time.desc())),
+        incidents=[]
+        if paged
+        else incident_rows(db, user, incident_query.order_by(events.c.time.desc(), incidents.c.id)),
         users=accounts(db, user),
-        audit=audit_rows(db, user),
-        evidence=evidence_rows(db, user),
+        audit=[] if paged else audit_rows(db, user),
+        evidence=[] if paged else evidence_rows(db, user),
         availability=[dict(r) for r in db.execute(observations).mappings()],
         sync=now(),
-        health=health(db, runtime),
+        health=health(db, runtime, user),
     )

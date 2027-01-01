@@ -97,7 +97,19 @@ class Observation(BaseModel):
     online: bool
 
 
+class HistoryPage(BaseModel):
+    incidents: list[Incident]
+    evidence: list[Evidence]
+    more: bool
+
+
+class AuditPage(BaseModel):
+    entries: list[Entry]
+    before: int | None = None
+
+
 class Snapshot(BaseModel):
+    historyVersion: str | None = None
     users: list[Profile]
     cameras: list[Channel]
     zones: list[Zone]

@@ -114,15 +114,15 @@ export function Frames({
       <small
         className="frame-age"
         data-stale={label.startsWith('Stale') || !!problem}
-        title="Server receive time · Source timestamp unavailable"
+        title={t('Server receive time · Source timestamp unavailable')}
       >
-        {camera.test || frame?.test ? 'TEST · ' : ''}
-        {label}
-        {frame?.state && frame.state !== 'Online' ? ' · ' + frame.state : ''}
+        {camera.test || frame?.test ? t('TEST') + ' · ' : ''}
+        {t(label).replace(/^Stale · /, t('Stale') + ' · ')}
+        {frame?.state && frame.state !== 'Online' ? ' · ' + t(frame.state) : ''}
       </small>
       {problem && (
         <span className="rx-error">
-          {problem}{' '}
+          {t(problem)}{' '}
           {problem === 'Stream unavailable' && (
             <button className="link" onClick={() => restart(retry + 1)}>
               {t('Retry')}

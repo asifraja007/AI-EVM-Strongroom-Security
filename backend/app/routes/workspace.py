@@ -1,6 +1,6 @@
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import Connection, delete, select, update
 
 from app.database import log, now, one, uid
@@ -19,7 +19,7 @@ from app.database.schema import (
     zones,
 )
 from app.schemas import Account, Camera, Policy, Zone
-from app.schemas.responses import Channel, Entry, Health, Profile, Snapshot
+from app.schemas.responses import AuditPage, Channel, Entry, Health, HistoryPage, Profile, Snapshot
 from app.services import read
 from app.services.access import audit_access, connection, manage, operate, review
 
@@ -28,13 +28,39 @@ DB = Depends(connection)
 
 
 @router.get("/dashboard/overview", response_model=Snapshot, response_model_exclude_none=True)
-def dashboard(request: Request, db: Connection = DB, user=Depends(review)):
-    return read.overview(db, user, request.app.state.runtime)
+def dashboard(request: Request, db: Connection = DB, user=Depends(review), paged: bool = False):
+    return read.overview(db, user, request.app.state.runtime, paged=paged)
+
+
+@router.get("/dashboard/history", response_model=HistoryPage, response_model_exclude_none=True)
+def history_page(
+    db: Connection = DB,
+    user=Depends(review),
+    limit: int = Query(100, ge=1, le=200),
+    before: int | None = Query(None, ge=0, le=2**63 - 1),
+    after_id: str | None = Query(None, min_length=1, max_length=80),
+):
+    if (before is None) != (after_id is None):
+        raise HTTPException(422, "Supply both cursor fields")
+    return read.history_page(db, user, limit, before, after_id)
+
+
+@router.get("/audit-logs/page", response_model=AuditPage, response_model_exclude_none=True)
+def audit_page(
+    db: Connection = DB,
+    user=Depends(audit_access),
+    limit: int = Query(50, ge=1, le=200),
+    before: int | None = Query(None, gt=0, le=2**31 - 1),
+    q: str = Query("", max_length=200),
+    site: str | None = Query(None, max_length=120),
+    evidence_id: str | None = Query(None, min_length=1, max_length=80),
+):
+    return read.audit_page(db, user, limit, before, q, site, evidence_id)
 
 
 @router.get("/system/health", response_model=Health, response_model_exclude_none=True)
 def status(request: Request, db: Connection = DB, user=Depends(review)):
-    return read.health(db, request.app.state.runtime)
+    return read.health(db, request.app.state.runtime, user)
 
 
 @router.get("/audit-logs", response_model=list[Entry], response_model_exclude_none=True)
