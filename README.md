@@ -5,6 +5,34 @@ Intelligent Vigilance. Electoral Integrity.
 
 The React console, FastAPI service and local OpenCV worker support a controlled perimeter monitoring exercise. A crossing creates a review task. A human officer decides the outcome. No government approval, physical deployment or field accuracy is claimed.
 
+## Run locally on Windows
+
+Open PowerShell at the repository root. Use a development shell with no external database or sources. For a fresh checkout with Python 3.14 and Node 24, install dependencies once.
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+npm.cmd --prefix frontend ci
+```
+
+On this prepared workspace the dependencies are already installed. Start the local exercise with the following commands when the preview is stopped.
+
+```powershell
+$env:MAT_DATA = Join-Path $PWD '.runtime\preview'
+.\.venv\Scripts\python.exe infrastructure/scripts/dev.py
+```
+
+Open [local sign-in](http://127.0.0.1:5173/login) and select **Launch Demo** for the simulation. The runner migrates the local database and starts the worker, FastAPI and Vite on loopback. Stop a foreground run with Ctrl+C. For a real account on the exercise database, run the following once from another PowerShell window at the repository root after startup. Each command prompts for a new password.
+
+```powershell
+$env:MAT_DATA = Join-Path $PWD '.runtime\preview'
+$env:PYTHONPATH = 'backend;ai-engine'
+.\.venv\Scripts\python.exe -m app.provision admin@example.test --name "Exercise administrator"
+.\.venv\Scripts\python.exe -m app.provision officer@example.test --name "Exercise officer" --role "Security Officer"
+```
+
+Follow the [officer guide](docs/USER_GUIDE.md) to register the controlled recording. Allow extra playback time on slower CPUs. See the [Windows test commands](docs/TESTING.md#windows-validation).
+
 ## Run locally on Ubuntu
 
 Use Python 3.14, Node 24, npm and a browser. Execute these commands from the repository root. Use a fresh development data directory. The provisioning command prompts twice for a new password of 12–256 characters and never changes an existing account.

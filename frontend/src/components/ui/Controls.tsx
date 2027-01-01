@@ -70,11 +70,12 @@ export function Empty({ children = 'No matching records.' }: { children?: ReactN
   return <p className="empty">{typeof children === 'string' ? t(children) : children}</p>
 }
 export function Loading() {
+  const t = useT()
   return (
     <div className="stack p-6" role="status">
       <div className="row micro">
         <img src={brand.symbol} width="24" height="26" alt="" />
-        {brand.name} · Loading
+        {brand.name} · {t('Loading')}
       </div>
       <div className="skeleton" />
       <div className="skeleton" />

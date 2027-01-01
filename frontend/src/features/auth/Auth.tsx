@@ -79,20 +79,22 @@ export default function Auth() {
       <div className="auth-form">
         <Brand />
         <Language />
-        <div className="auth-kicker micro">{brand.name} / Secure access</div>
+        <div className="auth-kicker micro">
+          {brand.name} / {t('Secure access')}
+        </div>
         <h1>
           {t(login ? 'Authorized Personnel Access' : forgot ? 'Forgot password?' : 'Reset password')}
         </h1>
         <p className="muted">
           {done
             ? forgot
-              ? 'If your account exists, a link is on its way.'
-              : 'Password updated.'
+              ? t('If your account exists, a link is on its way.')
+              : t('Password updated.')
             : login
               ? t('Access your strongroom monitoring workspace.')
               : forgot
-                ? 'Enter your account email to request a reset link.'
-                : 'Choose a new password for your account.'}
+                ? t('Enter your account email to request a reset link.')
+                : t('Choose a new password for your account.')}
         </p>
         {!done && (
           <form onSubmit={submit} className="stack mt-7" noValidate>

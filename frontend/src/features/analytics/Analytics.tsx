@@ -71,13 +71,13 @@ export default function Analytics({ reports = false }: { reports?: boolean }) {
     <div className="stack">
       <div className="report-identity">
         <strong>{brand.name}</strong> · {brand.projectId} · {brand.title}{' '}
-        {session.demo ? '· Simulated' : ''}
+        {session.demo ? '· ' + t('Simulated') : ''}
       </div>
       <div className="row between">
         <h1>{t(reports ? 'Reports' : 'Analytics')}</h1>
         {incident ? (
           <Link to="/dashboard/reports" className="link">
-            All reports
+            {t('All reports')}
           </Link>
         ) : (
           control
@@ -113,7 +113,7 @@ export default function Analytics({ reports = false }: { reports?: boolean }) {
             {!incident && (
               <label className="no-print">
                 <input type="checkbox" checked={compare} onChange={() => toggle(!compare)} />
-                Compare preceding period
+                {t('Compare preceding period')}
               </label>
             )}
             {!session.demo ? (
@@ -132,7 +132,7 @@ export default function Analytics({ reports = false }: { reports?: boolean }) {
           </div>
           {compare && (
             <p className="muted">
-              Previous period · {prev} — {shift(from, -1)}
+              {t('Previous period')} · {prev} — {shift(from, -1)}
             </p>
           )}
           <div className="metrics">
@@ -140,12 +140,16 @@ export default function Analytics({ reports = false }: { reports?: boolean }) {
               <div className="metric" key={i}>
                 <span>{t(labels[i])}</span>
                 <strong>{v}</strong>
-                {compare && <small>Previous · {previous[i]}</small>}
+                {compare && (
+                  <small>
+                    {t('Previous')} · {previous[i]}
+                  </small>
+                )}
               </div>
             ))}
           </div>
           {reports && (
-            <div className="table-wrap" tabIndex={0} role="region" aria-label="Incident report">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label={t('Incident report')}>
               <table>
                 <thead>
                   <tr>
@@ -164,7 +168,7 @@ export default function Analytics({ reports = false }: { reports?: boolean }) {
                       <td>{format(i.time)}</td>
                       <td>{i.zone}</td>
                       <td>{i.camera}</td>
-                      <td>{i.severity}</td>
+                      <td>{t(i.severity)}</td>
                       <td>
                         <Badge value={i.status} />
                       </td>

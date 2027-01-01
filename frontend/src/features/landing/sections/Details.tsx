@@ -46,24 +46,24 @@ export function Details() {
         <div className="eyebrow">{t('System architecture')}</div>
         <h2>{t('From camera to console.')}</h2>
         <p className="section-intro">
-          A perimeter crossing moves through four stages before an officer records a decision.
+          {t('A perimeter crossing moves through four stages before an officer records a decision.')}
         </p>
         <div className="flow">
           {[Cctv, Cpu, Database, Monitor].map((Icon, i) => (
             <div key={i}>
               <Icon size={34} strokeWidth={1.4} />
               <strong>
-                {['Camera network', 'Detection engine', 'Incident service', 'Command center'][i]}
+                {t(['Camera network', 'Detection engine', 'Incident service', 'Command center'][i])}
               </strong>
               <p>
-                {
+                {t(
                   [
                     'Cameras capture the perimeter.',
                     'The system checks each track against the boundary.',
                     'Events are linked to evidence.',
                     'Officers review and respond.',
-                  ][i]
-                }
+                  ][i],
+                )}
               </p>
               {i < 3 && <ArrowRight />}
             </div>
@@ -71,10 +71,12 @@ export function Details() {
         </div>
         <div id="features" className="duo">
           <div>
-            <div className="eyebrow">Core capabilities</div>
-            <h3>What you can explore</h3>
+            <div className="eyebrow">{t('Core capabilities')}</div>
+            <h3>{t('What you can explore')}</h3>
             <p>
-              Demo features use simulated data. Live monitoring and review require connected services.
+              {t(
+                'Demo features use simulated data. Live monitoring and review require connected services.',
+              )}
             </p>
           </div>
           <ul>
@@ -82,7 +84,7 @@ export function Details() {
               <li key={f}>
                 {t(f)}
                 <span className="micro">
-                  {i === 6 ? 'Local queue' : [1, 9].includes(i) ? 'Implemented' : 'Demo'}
+                  {t(i === 6 ? 'Local queue' : [1, 9].includes(i) ? 'Implemented' : 'Demo')}
                 </span>
               </li>
             ))}
@@ -90,8 +92,8 @@ export function Details() {
         </div>
         <div className="duo">
           <div>
-            <div className="eyebrow">Incident response</div>
-            <h3>{brand.secondaryTagline}</h3>
+            <div className="eyebrow">{t('Incident response')}</div>
+            <h3>{t(brand.secondaryTagline)}</h3>
           </div>
           <ol>
             {[
@@ -99,17 +101,17 @@ export function Details() {
               'Assign an officer and investigate',
               'Review evidence and add notes',
               'Resolve or classify as false positive',
-            ].map((t, i) => (
-              <li key={t}>
+            ].map((step, i) => (
+              <li key={step}>
                 <span className="micro">0{i + 1}</span>
-                {t}
+                {t(step)}
               </li>
             ))}
           </ol>
         </div>
       </section>
       <section className="section showcase" id="dashboard">
-        <div className="eyebrow">06 / Dashboard preview</div>
+        <div className="eyebrow">{t('06 / Dashboard preview')}</div>
         <h2>
           {t('One Command Center.')}
           <br />
@@ -119,7 +121,7 @@ export function Details() {
         <div className="preview">
           <div className="row between">
             <strong>{t('Live monitoring')}</strong>
-            <span className="micro">Simulated feeds</span>
+            <span className="micro">{t('Simulated feeds')}</span>
           </div>
           <div>
             {[0, 1, 2, 3].map((i) => (
@@ -127,7 +129,7 @@ export function Details() {
                 <img
                   loading="lazy"
                   src={'/images/cam' + i + '.webp'}
-                  alt={['Vault', 'Hallway', 'Gate', 'Storage'][i]}
+                  alt={t(['Vault', 'Hallway', 'Gate', 'Storage'][i])}
                 />
                 <figcaption>CAM 0{i + 1}</figcaption>
               </figure>
@@ -138,32 +140,32 @@ export function Details() {
       <section className="section">
         <div className="duo">
           <div>
-            <div className="eyebrow">Security and privacy</div>
-            <h3>Access and accountability</h3>
+            <div className="eyebrow">{t('Security and privacy')}</div>
+            <h3>{t('Access and accountability')}</h3>
           </div>
           <p>
-            Roles separate monitoring, administration and audit tasks. The demo keeps sample records in
-            your tab. Optional webcam previews run locally and stop when closed. Production access and
-            evidence retention depend on backend policies.
+            {t(
+              'Roles separate monitoring, administration and audit tasks. The demo keeps sample records in your tab. Optional webcam previews run locally and stop when closed. Production access and evidence retention depend on backend policies.',
+            )}
           </p>
         </div>
         <div className="duo" id="faq">
           <div>
-            <div className="eyebrow">FAQ</div>
-            <h3>Common questions</h3>
+            <div className="eyebrow">{t('FAQ')}</div>
+            <h3>{t('Common questions')}</h3>
             <p className="meaning">
-              <span lang="hi">{brand.hindiName}</span> combines <em>mat</em>, a vote, with{' '}
-              <em>kavach</em>, a protective shield.
+              <span lang="hi">{brand.hindiName}</span> ·{' '}
+              {t('MAT means vote and KAVACH means protective shield.')}
             </p>
           </div>
           <div>
             {faq.map(([q, a]) => (
               <details key={q}>
                 <summary>
-                  {q}
+                  {t(q)}
                   <Plus size={19} />
                 </summary>
-                <p>{a}</p>
+                <p>{t(a)}</p>
               </details>
             ))}
           </div>

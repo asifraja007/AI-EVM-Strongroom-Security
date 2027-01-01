@@ -99,7 +99,11 @@ function Console({ session, transition }: { session: Session; transition: (value
     data: all,
     error,
     refetch,
-  } = useQuery({ queryKey: key, queryFn: api.read, refetchInterval: demo ? false : 10000 })
+  } = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => api.read(client.getQueryData<Data>(key), signal),
+    refetchInterval: demo ? false : 10000,
+  })
   const mutation = useMutation({ mutationFn: api.write, networkMode: 'always', scope: { id: 'write' } })
   const [online, network] = useState(navigator.onLine)
   useEffect(() => {
@@ -166,18 +170,19 @@ function Console({ session, transition }: { session: Session; transition: (value
       navigate('/login', { replace: true })
     } catch {
       transition(false)
-      toast.error('Sign out failed. Check the service and retry.')
+      toast.error(t('Sign out failed. Check the service and retry.'))
     }
   }
   async function save(action: Action, message = 'Changes saved') {
     try {
       const result = await mutation.mutateAsync(action)
+      await client.cancelQueries({ queryKey: key })
       client.setQueryData(key, result)
       if (message) toast.success(t(message))
       return true
     } catch (e) {
       if (e instanceof ServiceError && e.status === 401) navigate('/session-expired')
-      else toast.error((e as Error).message)
+      else toast.error(t((e as Error).message))
       return false
     }
   }
@@ -214,10 +219,12 @@ function Console({ session, transition }: { session: Session; transition: (value
         (pref.motion ? 'no-motion' : '')
       }
     >
-      {mobile && <button aria-label="Close navigation" className="scrim" onClick={() => menu(false)} />}
+      {mobile && (
+        <button aria-label={t('Close navigation')} className="scrim" onClick={() => menu(false)} />
+      )}
       <aside className="sidebar">
         <Brand />
-        <nav aria-label="Workspace">
+        <nav aria-label={t('Workspace')}>
           {items.map(([id, Icon, name]) => (
             <NavLink
               key={name}
@@ -241,7 +248,7 @@ function Console({ session, transition }: { session: Session; transition: (value
         <header className="topbar">
           <button
             className="toggle-sidebar"
-            aria-label={pref.collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={t(pref.collapsed ? 'Expand sidebar' : 'Collapse sidebar')}
             aria-expanded={!pref.collapsed}
             onClick={() => pref.set({ collapsed: !pref.collapsed })}
           >
@@ -255,7 +262,7 @@ function Console({ session, transition }: { session: Session; transition: (value
           </div>
           <button
             className="search-key"
-            aria-label={'Search ' + shortcut + ' · Search workspace'}
+            aria-label={t('Search') + ' ' + shortcut + ' · ' + t('Search workspace')}
             aria-keyshortcuts="Control+k Meta+k"
             onClick={palette}
           >
@@ -268,7 +275,7 @@ function Console({ session, transition }: { session: Session; transition: (value
           <button
             className="bell"
             onClick={() => open('Notifications')}
-            aria-label={'Notifications, ' + unread + ' unread'}
+            aria-label={t('Notifications') + ', ' + unread + ' ' + t('Unread').toLowerCase()}
           >
             <Bell size={20} />
             {unread > 0 && <b>{Math.min(99, unread)}</b>}
@@ -277,7 +284,7 @@ function Console({ session, transition }: { session: Session; transition: (value
             className="avatar"
             to="settings"
             title={user.role}
-            aria-label={'User profile · ' + initials}
+            aria-label={t('User profile') + ' · ' + initials}
           >
             {initials}
           </Link>
@@ -294,13 +301,13 @@ function Console({ session, transition }: { session: Session; transition: (value
               {document.fullscreenEnabled && (
                 <button
                   className="icon"
-                  aria-label="Toggle fullscreen"
+                  aria-label={t('Toggle fullscreen')}
                   onClick={() => {
                     void (
                       document.fullscreenElement
                         ? document.exitFullscreen()
                         : document.documentElement.requestFullscreen()
-                    ).catch(() => toast.error('Fullscreen unavailable'))
+                    ).catch(() => toast.error(t('Fullscreen unavailable')))
                   }}
                 >
                   <Maximize size={17} />
@@ -309,7 +316,9 @@ function Console({ session, transition }: { session: Session; transition: (value
             </div>
           </div>
           {!demo && !online && (
-            <div role="alert">Network unavailable · Last synchronized {format(data.sync)}</div>
+            <div role="alert">
+              {t('Network unavailable · Last synchronized')} {format(data.sync)}
+            </div>
           )}
           {!demo && data.health.warning && <div role="alert">{data.health.warning}</div>}
           {!demo && !!data.health.pending && (
@@ -321,13 +330,14 @@ function Console({ session, transition }: { session: Session; transition: (value
             !activeCritical &&
             data.incidents.some((i) => i.severity === 'Critical' && isOpen(i)) && (
               <Link className="critical-banner row" to="incidents">
-                Open critical incidents ·{' '}
-                {data.incidents.filter((i) => i.severity === 'Critical' && isOpen(i)).length} · Review
+                {t('Open critical incidents')} ·{' '}
+                {data.incidents.filter((i) => i.severity === 'Critical' && isOpen(i)).length} ·{' '}
+                {t('Review')}
               </Link>
             )}
           {error && (
             <div role="alert">
-              Showing last synchronized data.{' '}
+              {t('Showing last synchronized data.')}{' '}
               <button onClick={() => refetch()} className="link">
                 {t('Retry')}
               </button>
@@ -335,8 +345,10 @@ function Console({ session, transition }: { session: Session; transition: (value
           )}
           {activeCritical && (
             <div className="critical-banner row between">
-              <Link to={'incidents?id=' + critical}>Critical incident {critical} · Review</Link>
-              <button onClick={dismiss}>Dismiss</button>
+              <Link to={'incidents?id=' + critical}>
+                {t('Critical incident')} {critical} · {t('Review')}
+              </Link>
+              <button onClick={dismiss}>{t('Dismiss')}</button>
             </div>
           )}
           <Suspense fallback={<Loading />}>
@@ -348,7 +360,9 @@ function Console({ session, transition }: { session: Session; transition: (value
         <Modal title={t(dialog)} close={() => open('')} drawer={dialog === 'Notifications'}>
           {dialog === 'Log out' ? (
             <div className="stack">
-              <p>End this session? {demo && 'Demo changes will be cleared.'}</p>
+              <p>
+                {t('End this session?')} {demo && t('Demo changes will be cleared.')}
+              </p>
               <button className="btn destructive" onClick={logout}>
                 {t('Confirm logout')}
               </button>
@@ -368,7 +382,7 @@ function Console({ session, transition }: { session: Session; transition: (value
                 >
                   <Badge value={i.severity} />
                   <span>
-                    {i.id} · {i.zone} {i.time > pref.seen ? ' · Unread' : ''}
+                    {i.id} · {i.zone} {i.time > pref.seen ? ' · ' + t('Unread') : ''}
                     <small className="block">{format(i.time)}</small>
                   </span>
                 </Link>
@@ -378,7 +392,7 @@ function Console({ session, transition }: { session: Session; transition: (value
             <div className="stack">
               <input
                 aria-label={t('Search')}
-                placeholder="Pages, cameras or incidents"
+                placeholder={t('Pages, cameras or incidents')}
                 value={q}
                 onChange={(e) => search(e.target.value)}
               />

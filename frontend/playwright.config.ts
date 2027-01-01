@@ -10,7 +10,10 @@ export default defineConfig({
     actionTimeout: 11000,
     baseURL: 'http://127.0.0.1:4173',
     viewport: { width: 1366, height: 768 },
-    launchOptions: { args: ['--enable-unsafe-swiftshader'] },
+    launchOptions: {
+      executablePath: process.env.MAT_BROWSER_PATH,
+      args: ['--enable-unsafe-swiftshader'],
+    },
     screenshot: 'only-on-failure',
   },
   webServer: {

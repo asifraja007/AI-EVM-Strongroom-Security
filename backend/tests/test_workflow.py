@@ -148,6 +148,9 @@ def test_workflow_restart(setup):
         assert c.patch(path, json=body).status_code == 403
         assert c.get(f"/api/cameras/{cam}/frame").status_code == 403
         assert "Generated Incident" in c.get("/api/audit-logs").text
+        access = c.get("/api/audit-logs/page", params={"evidence_id": image_id}).json()
+        assert access["entries"]
+        assert all(row["text"].endswith(" " + image_id) for row in access["entries"])
     with TestClient(create_app(cfg), headers=HEADERS) as c:
         login(c, password)
         i = overview(c)["incidents"][0]
@@ -261,6 +264,73 @@ def test_queue_restart_retry_and_policy(setup, monkeypatch):
         housekeeping(db)
         assert db.scalar(select(func.count()).select_from(media)) == 0
     engine.dispose()
+
+
+def test_history_paging_and_audit_search(setup):
+    from app.database import log
+    from app.database.schema import revisions
+    from app.services.events import record
+    from sqlalchemy import select
+
+    cfg, password, _ = setup
+    with TestClient(create_app(cfg), headers=HEADERS) as c:
+        login(c, password)
+        cam = c.post("/api/cameras", json={**CAMERA, "enabled": False}).json()["id"]
+        assert c.post("/api/zones", json=dict(**ZONE, camera=cam)).status_code == 201
+        with c.app.state.engine.begin() as db:
+            revision = db.scalar(select(revisions.c.id))
+
+        def add(key, stamp):
+            event = dict(
+                id=key,
+                revision_id=revision,
+                time=stamp,
+                classification="Entry",
+                track="t",
+                test=True,
+                score=1.2,
+                camera_name="Test",
+            )
+            with c.app.state.engine.begin() as db:
+                record(db, event, b"fixture")
+
+        for key in ("a", "b", "c"):
+            add(key, 100)
+        add("old", 50)
+        path = "/api/dashboard/history"
+        snapshot = "/api/dashboard/overview?paged=true"
+        original = overview(c)
+        current = c.get(snapshot).json()
+        assert current["incidents"] == current["evidence"] == current["audit"] == []
+        assert c.get(snapshot).json()["historyVersion"] == current["historyVersion"]
+        assert c.get(path + "?before=100").status_code == 422
+        assert c.get(path + "?limit=201").status_code == 422
+        first = c.get(path + "?limit=2").json()
+        assert first["more"] and len(first["incidents"]) == 2
+        last = first["incidents"][-1]
+        add("new", 200)
+        assert c.get(snapshot).json()["historyVersion"] != current["historyVersion"]
+        second = c.get(path, params=dict(before=last["time"], after_id=last["id"], limit=2)).json()
+        assert not second["more"]
+        assert first["incidents"] + second["incidents"] == original["incidents"]
+        for page in (first, second):
+            assert {e["incident"] for e in page["evidence"]} == {i["id"] for i in page["incidents"]}
+        with c.app.state.engine.begin() as db:
+            for index in range(3):
+                log(db, "Review", f"100% sample {index}", "Laboratory")
+            log(db, "Review", "1000 sample", "Laboratory")
+            log(db, "Review", "100% other", "Annex")
+        logs = "/api/audit-logs/page"
+        params = dict(q="100%", site="Laboratory", limit=2)
+        page = c.get(logs, params=params).json()
+        assert [r["text"] for r in page["entries"]] == ["100% sample 2", "100% sample 1"]
+        end = c.get(logs, params={**params, "before": page["before"]}).json()
+        assert len(end["entries"]) == 1 and "before" not in end
+        login(c, password, "other")
+        assert c.get(path).json() == dict(incidents=[], evidence=[], more=False)
+        assert "lastEvent" not in c.get("/api/system/health").json()
+        assert "lastSync" not in c.get(snapshot).json()["health"]
+        assert c.get(logs).status_code == 403
 
 
 def test_mfa_and_account_revocation(setup, monkeypatch):

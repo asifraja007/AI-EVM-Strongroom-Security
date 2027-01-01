@@ -2,6 +2,18 @@
 
 The local development machine reported an Intel Core i5-12500H with 16 logical CPUs and approximately 6.9 GiB RAM. Measurements describe this machine and workload only.
 
+## Windows follow-up
+
+The controlled WebM produced one crossing from 120 decoded frames, 30 samples and 30 samples with detections. The offline detector took 553.9 ms on average and 671.1 ms at p95 in this run. The earlier result below was measured separately. This Windows run did not sustain the default target of four samples per second. The file worker now selects samples by source frame number even when inference is slow.
+
+The Windows production build measured 500,642 bytes for the main JavaScript chunk, 935,037 bytes for the deferred World scene and 461,482 bytes for Charts before compression. Vite reported a chunk size warning.
+
+### Dashboard history
+
+One isolated SQLite exercise inserted 1,005 incidents with one history entry and one evidence record each. Four consecutive incidents shared a millisecond timestamp to exercise tie-breaking. The API returned all 1,005 incidents in the same order as the original overview, with 1,005 distinct evidence identifiers across 11 pages. The largest page was 76,140 bytes. Filtering the audit endpoint for the detection actor returned all 1,005 matches.
+
+A single local TestClient measurement of the original overview returned 899,844 bytes in 140 ms. The lightweight overview returned 1,196 bytes in 14 ms. These values compare uncompressed response bodies for a repeat poll when history can be reused. Initial loads and changes still require downloading all pages. The count query, available memory, recent observation count and access frequency will affect results on other installations. These measurements exclude network transit and browser rendering.
+
 ## Offline person detector
 
 ```sh

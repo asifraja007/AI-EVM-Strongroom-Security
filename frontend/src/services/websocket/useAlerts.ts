@@ -1,3 +1,4 @@
+import { translate } from '../../config/language'
 import { base } from '../api/http'
 import { brand } from '../../config/brand'
 import { useEffect, useState } from 'react'
@@ -12,7 +13,7 @@ export function useAlerts(session: Session, sync: () => void) {
     function receive(a: Alert) {
       const prefs = usePrefs.getState()
       if (a.severity === 'Critical') set(a.id)
-      const message = a.severity + ' incident · ' + a.id
+      const message = translate(a.severity) + ' ' + translate('Incident').toLowerCase() + ' · ' + a.id
       toast(message)
       if (prefs.desktop && 'Notification' in window && Notification.permission === 'granted')
         try {

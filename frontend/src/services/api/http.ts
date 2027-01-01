@@ -22,6 +22,7 @@ export async function request<T>(
   method = 'GET',
   body?: unknown,
   blob = false,
+  signal?: AbortSignal,
 ): Promise<T> {
   let r: Response
   try {
@@ -29,7 +30,9 @@ export async function request<T>(
       credentials: 'include',
       cache: 'no-store',
       method,
-      signal: AbortSignal.timeout(12000),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(12000)])
+        : AbortSignal.timeout(12000),
       headers: { 'X-Matkavach': '1', ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     })

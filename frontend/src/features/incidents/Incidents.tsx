@@ -19,9 +19,9 @@ export function Simulate() {
     <button
       disabled={busy || !zone}
       className="btn primary"
-      title={
-        zone ? 'Generate a simulated perimeter incident' : 'No active zone with a connected camera'
-      }
+      title={t(
+        zone ? 'Generate a simulated perimeter incident' : 'No active zone with a connected camera',
+      )}
       onClick={() => zone && save({ op: 'simulate', value: zone.id }, 'Simulated breach recorded')}
     >
       {t('Simulate breach')}
@@ -41,7 +41,7 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
   function status(s: Status) {
     if (
       (s === 'Resolved' || s === 'False Positive' || i.severity === 'Critical') &&
-      !confirm('Change ' + i.id + ' to ' + s + '?')
+      !confirm(t('Change {id} to {status}?').replace('{id}', i.id).replace('{status}', t(s)))
     )
       return
     void update(s, {
@@ -51,7 +51,7 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
     })
   }
   return (
-    <Modal drawer title={i.id + ' · ' + (i.classification || 'Perimeter crossing')} close={close}>
+    <Modal drawer title={i.id + ' · ' + t(i.classification || 'Perimeter crossing')} close={close}>
       <div className="stack">
         <div className="row">
           <Badge value={i.severity} />
@@ -61,9 +61,9 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(i.id)
-                toast.success('Reference copied')
+                toast.success(t('Reference copied'))
               } catch {
-                toast.error('Clipboard unavailable')
+                toast.error(t('Clipboard unavailable'))
               }
             }}
           >
@@ -78,11 +78,12 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
         {i.classification && (
           <>
             <p>
-              {i.test ? 'Controlled test · ' : ''}
+              {i.test ? t('Controlled test') + ' · ' : ''}
               {i.site} / {i.cameraName} · {i.zoneId} rev {i.revision}
             </p>
             <small>
-              Temporary track {i.track} · HOG score {i.score} · Human review required
+              {t('Temporary track')} {i.track} · {t('HOG score')} {i.score} ·{' '}
+              {t('Human review required')}
             </small>
             <Link className="link" to={'/dashboard/reports?incident=' + i.id}>
               {t('Incident report →')}
@@ -94,7 +95,7 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
             .filter((e) => e.incident === i.id)
             .map((e) => (
               <button className="btn" key={e.id} onClick={() => view(e.id)}>
-                {t('Preview')} {e.type.toLowerCase()}
+                {t('Preview')} {t(e.type).toLowerCase()}
               </button>
             ))}
         </div>
@@ -162,12 +163,13 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
           </fieldset>
         ) : (
           <p>
-            {t('Assigned to')} {data.users.find((u) => u.id === i.assignee)?.name || 'no officer'}
+            {t('Assigned to')} {data.users.find((u) => u.id === i.assignee)?.name || t('no officer')}
           </p>
         )}
         {i.ack && (
           <small>
-            {t('Acknowledged')} {format(i.ack)} {i.resolved && ' · Closed ' + format(i.resolved)}
+            {t('Acknowledged')} {format(i.ack)}{' '}
+            {i.resolved && ' · ' + t('Closed') + ' ' + format(i.resolved)}
           </small>
         )}
         <h3>{t('Incident history')}</h3>
@@ -246,13 +248,13 @@ export default function Incidents() {
         <Select label="Status" items={['All statuses', ...statuses]} value={state} set={setState} />
         <input
           type="date"
-          aria-label="Incident date"
+          aria-label={t('Incident date')}
           value={date}
           onChange={(e) => day(e.target.value)}
         />
         <Select label="Sort by" items={['Newest', 'Oldest', 'Severity']} value={sort} set={order} />
       </div>
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="Incident records">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={t('Incident records')}>
         <table>
           <thead>
             <tr>

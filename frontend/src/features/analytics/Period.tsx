@@ -1,8 +1,10 @@
+import { useT } from '../../config/language'
 import { useState } from 'react'
 import { dateKey } from '../../store/preferences'
 import { Select } from '../../components/ui/Controls'
 import { shift } from './stats'
 export function usePeriod() {
+  const t = useT()
   const today = dateKey(Date.now())
   const [range, select] = useState('Last 7 days'),
     [start, set] = useState(shift(today, -6)),
@@ -28,14 +30,14 @@ export function usePeriod() {
         <>
           <input
             type="date"
-            aria-label="Start date"
+            aria-label={t('Start date')}
             max={end}
             value={start}
             onChange={(e) => set(e.target.value)}
           />
           <input
             type="date"
-            aria-label="End date"
+            aria-label={t('End date')}
             min={start}
             max={today}
             value={end}
@@ -43,7 +45,7 @@ export function usePeriod() {
           />
         </>
       )}
-      {invalid && <span role="alert">Select a valid date range through today.</span>}
+      {invalid && <span role="alert">{t('Select a valid date range through today.')}</span>}
     </div>
   )
   return { from, to, control, invalid }

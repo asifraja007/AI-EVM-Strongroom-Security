@@ -1,4 +1,4 @@
-import { useT } from '../../config/language'
+import { useT, translate } from '../../config/language'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -9,6 +9,7 @@ import { isOpen } from '../../types/domain'
 import { Timeline } from '../incidents/Timeline'
 import Player from './Player'
 function Webcam({ close }: { close: () => void }) {
+  const t = useT()
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     let active = true,
@@ -26,7 +27,7 @@ function Webcam({ close }: { close: () => void }) {
         ref.current!.srcObject = stream
       } catch {
         if (active) {
-          toast.error('Camera unavailable. Check browser permissions.')
+          toast.error(translate('Camera unavailable. Check browser permissions.'))
           close()
         }
       }
@@ -40,9 +41,9 @@ function Webcam({ close }: { close: () => void }) {
   return (
     <div className="panel stack">
       <div className="row between">
-        Local preview · No recording
+        {t('Local preview · No recording')}
         <button className="btn" onClick={close}>
-          Close webcam
+          {t('Close webcam')}
         </button>
       </div>
       <video ref={ref} className="max-h-96" muted autoPlay playsInline />
@@ -66,7 +67,7 @@ export default function Live({ command = false }: { command?: boolean }) {
       )
         return record
     } catch {
-      toast.error('Saved layout unavailable')
+      toast.error(t('Saved layout unavailable'))
     }
     return { size: '4', order: [], picked: [], custom: false }
   })
@@ -120,17 +121,21 @@ export default function Live({ command = false }: { command?: boolean }) {
       {command && (
         <section className="panel">
           <div className="row between">
-            <h2>Open incidents · {data.incidents.filter(isOpen).length}</h2>
+            <h2>
+              {t('Open incidents')} · {data.incidents.filter(isOpen).length}
+            </h2>
             <small>
-              {data.cameras.filter((c) => c.state === 'Online').length} / {data.cameras.length} online
+              {data.cameras.filter((c) => c.state === 'Online').length} / {data.cameras.length}{' '}
+              {t('Online').toLowerCase()}
             </small>
           </div>
         </section>
       )}
       {!session.demo && (
         <small>
-          RX is server receipt time for the last changed frame. Camera capture time is unavailable.
-          Track labels show detector scores.
+          {t(
+            'RX is server receipt time for the last changed frame. Camera capture time is unavailable. Track labels show detector scores.',
+          )}
         </small>
       )}
       {web && <Webcam close={close.current} />}
@@ -153,7 +158,7 @@ export default function Live({ command = false }: { command?: boolean }) {
             change(0)
           }}
         />
-        <div className="segments" role="group" aria-label="Monitor layout">
+        <div className="segments" role="group" aria-label={t('Monitor layout')}>
           {['1', '4', '9', '16'].map((v, i) => (
             <button
               className="btn"
@@ -187,9 +192,9 @@ export default function Live({ command = false }: { command?: boolean }) {
             onClick={() => {
               try {
                 localStorage.setItem(storageKey, JSON.stringify({ order, custom, picked, size }))
-                toast.success('Camera layout saved for this device')
+                toast.success(t('Camera layout saved for this device'))
               } catch {
-                toast.error('Storage unavailable')
+                toast.error(t('Storage unavailable'))
               }
             }}
           >
@@ -204,8 +209,8 @@ export default function Live({ command = false }: { command?: boolean }) {
           className="btn"
           onClick={() =>
             feeds.current?.requestFullscreen
-              ? feeds.current.requestFullscreen().catch(() => toast.error('Fullscreen unavailable'))
-              : toast.error('Fullscreen unavailable')
+              ? feeds.current.requestFullscreen().catch(() => toast.error(t('Fullscreen unavailable')))
+              : toast.error(t('Fullscreen unavailable'))
           }
         >
           {t('Fullscreen grid')}

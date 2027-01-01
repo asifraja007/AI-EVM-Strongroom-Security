@@ -2,6 +2,8 @@
 
 OpenCV decodes approved sources into BGR frames. A reusable HOG descriptor with the built-in linear SVM pedestrian detector processes sampled frames. The packaged OpenCV 4.14 library uses the [OpenCV license](https://opencv.org/license/). The detector comes from the [OpenCV object detection module](https://github.com/opencv/opencv/blob/4.x/modules/objdetect/src/hog.cpp). No separate weight download is needed. Review the installed wheel’s license and third-party notices, including its FFmpeg build, before redistribution.
 
+The capture worker samples controlled recordings by frame number using the same rounded frame stride as the offline evaluator. Playback can take longer than the source duration when the CPU falls behind. Frame receipt and incident timestamps still reflect the exercise system clock. Live cameras continue to use elapsed-time sampling.
+
 A detector score is an uncalibrated SVM margin, never a probability or an access decision. One-to-one nearest foot-point association uses temporary per-connection IDs and bounded persistence. The bottom center of a box is compared against a normalized boundary with the origin at the top left. Two-sided line crossings must intersect the finite segment. A positive signed cross product is entry, to the right of the directed line on the displayed image. A polygon can generate entry, exit or dwell events. The last stable point is retained through the tolerance band. The tracker also checks for a step through a narrow polygon. Cooldowns are per track, revision and event type. Schedules use UTC and support overnight intervals.
 
 | Variable | Default | Meaning |

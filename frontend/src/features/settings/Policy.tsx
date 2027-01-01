@@ -14,7 +14,7 @@ export function Policy() {
   if (error)
     return (
       <button className="btn" onClick={() => refetch()}>
-        Retry system policy
+        {t('Retry system policy')}
       </button>
     )
   if (!data) return <div className="skeleton" />
@@ -28,22 +28,22 @@ export function Policy() {
           escalateMinutes = Number(body.get('escalate'))
         if (
           !confirm(
-            'Apply this policy across all sites? Retention removes media permanently after closure.',
+            t('Apply this policy across all sites? Retention removes media permanently after closure.'),
           )
         )
           return
         try {
           await request('settings', 'PATCH', { retentionDays, escalateMinutes })
           await refetch()
-          toast.success('Policy saved')
+          toast.success(t('Policy saved'))
         } catch {
-          toast.error('Unable to update policy')
+          toast.error(t('Unable to update policy'))
         }
       }}
     >
       <h2>{t('System policy')}</h2>
       <label className="field">
-        Escalate new incidents to Critical after minutes
+        {t('Escalate new incidents to Critical after minutes')}
         <input
           type="number"
           name="escalate"
@@ -54,7 +54,7 @@ export function Policy() {
         />
       </label>
       <label className="field">
-        Delete evidence media days after resolution
+        {t('Delete evidence media days after resolution')}
         <input
           type="number"
           name="retention"
@@ -65,8 +65,9 @@ export function Policy() {
         />
       </label>
       <small>
-        Zero disables each rule. Changes also affect existing records. Only enable retention under an
-        approved policy.
+        {t(
+          'Zero disables each rule. Changes also affect existing records. Only enable retention under an approved policy.',
+        )}
       </small>
       <button className="btn">{t('Apply policy')}</button>
     </form>

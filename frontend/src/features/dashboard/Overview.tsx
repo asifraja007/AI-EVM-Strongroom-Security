@@ -50,8 +50,9 @@ export default function Overview() {
           <span>{t('Total cameras')}</span>
           <strong>{data.cameras.length}</strong>
           <small>
-            <b data-level={online ? 'normal' : undefined}>{online}</b> online · <b>{offline}</b> offline
-            · {degraded} degraded · {data.cameras.length - online - offline - degraded} maintenance
+            <b data-level={online ? 'normal' : undefined}>{online}</b> {t('Online').toLowerCase()} ·{' '}
+            <b>{offline}</b> {t('Offline').toLowerCase()}· {degraded} {t('Degraded').toLowerCase()} ·{' '}
+            {data.cameras.length - online - offline - degraded} {t('Maintenance').toLowerCase()}
           </small>
         </div>
         <div className="metric">
@@ -59,9 +60,10 @@ export default function Overview() {
           <span>{t('Active incidents')}</span>
           <strong>{open.length}</strong>
           <small>
-            <b data-level={critical ? 'critical' : undefined}>{critical}</b> critical ·{' '}
-            {open.filter((i) => i.status === 'Acknowledged').length} acknowledged ·{' '}
-            {open.filter((i) => !i.assignee).length} unassigned
+            <b data-level={critical ? 'critical' : undefined}>{critical}</b>{' '}
+            {t('Critical').toLowerCase()} · {open.filter((i) => i.status === 'Acknowledged').length}{' '}
+            {t('Acknowledged').toLowerCase()} · {open.filter((i) => !i.assignee).length}{' '}
+            {t('Unassigned').toLowerCase()}
           </small>
         </div>
         <Link className="metric" to="zones">
@@ -74,12 +76,14 @@ export default function Overview() {
           <Activity size={18} />
           <span>{t('System health')}</span>
           <strong className={systemState === 'Degraded' ? 'health-warn' : ''}>{t(systemState)}</strong>
-          <small>Synced {format(data.sync, true)}</small>
+          <small>
+            {t('Synced')} {format(data.sync, true)}
+          </small>
         </Link>
       </div>
       {oldest > 0 && (
         <Link className="link" to={'incidents?id=' + open.find((i) => i.time === oldest)?.id}>
-          Oldest open incident · {Math.floor(age / 60)} h {age % 60} min at last sync →
+          {t('Oldest open incident')} · {Math.floor(age / 60)} h {age % 60} min {t('at last sync')} →
         </Link>
       )}
       <div className={operator ? 'split' : ''}>
@@ -109,7 +113,7 @@ export default function Overview() {
             <Link className="list-item between" key={z.id} to={'zones?id=' + encodeURIComponent(z.id)}>
               {z.name}
               <small>
-                {z.camera} · {z.severity}
+                {z.camera} · {t(z.severity)}
               </small>
             </Link>
           ))}

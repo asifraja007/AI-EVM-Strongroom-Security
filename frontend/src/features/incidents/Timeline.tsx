@@ -25,7 +25,7 @@ export function Timeline({ items, recent = false }: { items: Incident[]; recent?
                   {i.camera} · {format(i.time)}
                 </small>
               </span>
-              <span className="ml-auto text-xs muted">{i.status}</span>
+              <span className="ml-auto text-xs muted">{t(i.status)}</span>
             </Link>
           ))
         : items

@@ -46,7 +46,7 @@ export function Export({
       ['Camera health', 'Audit log'].includes(kind) &&
       (filter.zone || filter.severity || filter.status || (kind === 'Audit log' && filter.camera))
     )
-      return toast.error('Clear incident filters before exporting this report.')
+      return toast.error(t('Clear incident filters before exporting this report.'))
     wait(true)
     try {
       const body = {
@@ -62,7 +62,7 @@ export function Export({
           await request<Blob>('reports', 'POST', body, true),
           'matkavach-' + (incident || from) + '.csv',
         )
-        toast.success('Report exported')
+        toast.success(t('Report exported'))
       } else {
         const result = await request<Sheet>('reports', 'POST', body)
         flushSync(() => display(result))
@@ -70,7 +70,7 @@ export function Export({
         display(undefined)
       }
     } catch {
-      toast.error('Report generation failed. Check the service and retry.')
+      toast.error(t('Report generation failed. Check the service and retry.'))
     } finally {
       wait(false)
     }

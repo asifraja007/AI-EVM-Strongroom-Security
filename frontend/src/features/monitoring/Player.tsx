@@ -80,11 +80,11 @@ export default function Player({
       canvas.toBlob((b) => {
         if (b) {
           download(b, c.id + '-' + Date.now() + '.png')
-          toast.success('Snapshot saved locally')
+          toast.success(t('Snapshot saved locally'))
         }
       })
     } catch {
-      toast.error('Snapshots are unavailable for this stream.')
+      toast.error(t('Snapshots are unavailable for this stream.'))
     }
   }
   function reconnect() {
@@ -101,7 +101,7 @@ export default function Player({
       style={gateway && c.resolution ? { aspectRatio: c.resolution.replace('x', ' / ') } : undefined}
       data-selected={selected}
       ref={ref}
-      aria-label={c.name + ' · ' + display}
+      aria-label={c.name + ' · ' + t(display)}
     >
       <div className="feed-title">
         <Link title={c.name} to={'/dashboard/live?camera=' + encodeURIComponent(c.id)}>
@@ -111,7 +111,7 @@ export default function Player({
           <Link
             className="feed-critical"
             to={'/dashboard/incidents?id=' + encodeURIComponent(critical.id)}
-            aria-label={'Review critical incident ' + critical.id}
+            aria-label={t('Review') + ' ' + t('Critical incident').toLowerCase() + ' ' + critical.id}
           >
             {t('Critical')}
           </Link>
@@ -161,7 +161,7 @@ export default function Player({
             />
           ))}
         {online && state === 'Ready' && overlays && (
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Active perimeters">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label={t('Active perimeters')}>
             {data.zones
               .filter((z) => z.camera === c.id && z.enabled)
               .map((z) => {
@@ -180,11 +180,11 @@ export default function Player({
       {(!online || (!gateway && state !== 'Ready') || (!simulated && !c.stream)) && (
         <div className="feed-state">
           <VideoOff size={22} />
-          {!online ? c.state : !simulated && !c.stream ? 'Stream unavailable' : state}
+          {t(!online ? c.state : !simulated && !c.stream ? 'Stream unavailable' : state)}
           {((!online && simulated && admin && c.state === 'Offline') ||
             (online && state === 'Failed')) && (
             <button className="link" onClick={reconnect}>
-              <RefreshCw size={14} className="inline" /> Reconnect
+              <RefreshCw size={14} className="inline" /> {t('Reconnect')}
             </button>
           )}
         </div>
@@ -192,23 +192,25 @@ export default function Player({
       <div className="feed-foot">
         <time>
           {simulated && <span>SIM</span>}
-          {simulated ? (clip ? 'Staged clip' : 'Still') : !gateway ? 'Timestamp unavailable' : ''}
+          {t(simulated ? (clip ? 'Staged clip' : 'Still') : !gateway ? 'Timestamp unavailable' : '')}
         </time>
         <div>
           {online && state === 'Ready' && (
-            <button title="Save snapshot" aria-label="Save snapshot" onClick={snapshot}>
+            <button title={t('Save snapshot')} aria-label={t('Save snapshot')} onClick={snapshot}>
               <Snapshot size={16} />
             </button>
           )}
           <button
-            title="Fullscreen"
-            aria-label="Fullscreen"
+            title={t('Fullscreen')}
+            aria-label={t('Fullscreen')}
             onClick={() =>
               document.fullscreenElement
                 ? document.exitFullscreen()
                 : ref.current?.requestFullscreen
-                  ? ref.current.requestFullscreen().catch(() => toast.error('Fullscreen unavailable'))
-                  : toast.error('Fullscreen unavailable')
+                  ? ref.current
+                      .requestFullscreen()
+                      .catch(() => toast.error(t('Fullscreen unavailable')))
+                  : toast.error(t('Fullscreen unavailable'))
             }
           >
             <Maximize2 size={16} />

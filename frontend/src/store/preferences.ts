@@ -1,3 +1,4 @@
+import { locale } from '../config/language'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 export type Preferences = {
@@ -29,7 +30,7 @@ export const usePrefs = create<Preferences & { set: (p: Partial<Preferences>) =>
   ),
 )
 export function format(time: number, clock = false, timezone = usePrefs.getState().timezone) {
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(locale(), {
     timeZone: timezone,
     ...(clock ? {} : { day: '2-digit', month: 'short' }),
     hour: '2-digit',

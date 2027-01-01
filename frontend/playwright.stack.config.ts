@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { delimiter } from 'node:path'
 import { defineConfig } from '@playwright/test'
 import config from './playwright.config'
 process.env.MAT_BROWSER_PASSWORD ||= randomBytes(24).toString('hex')
@@ -8,7 +9,12 @@ export default defineConfig({
   testMatch: '**/*.stack.ts',
   webServer: [
     {
-      command: 'cd .. && PYTHONPATH=backend:ai-engine .venv/bin/python backend/tests/browser_server.py',
+      cwd: '..',
+      env: { PYTHONPATH: ['backend', 'ai-engine'].join(delimiter) },
+      command:
+        process.platform === 'win32'
+          ? '.venv\\Scripts\\python.exe backend/tests/browser_server.py'
+          : '.venv/bin/python backend/tests/browser_server.py',
       url: 'http://127.0.0.1:18146/health',
       timeout: 30000,
     },

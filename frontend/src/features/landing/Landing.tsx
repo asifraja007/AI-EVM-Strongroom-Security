@@ -65,7 +65,7 @@ export function DemoLink({ closing = false }: { closing?: boolean } = {}) {
       }}
     >
       <Play size={17} fill="currentColor" />
-      {closing ? 'Experience ' + brand.name : t('Launch Demo')}
+      {closing ? t('Experience ' + brand.name) : t('Launch Demo')}
     </Link>
   )
 }
@@ -171,7 +171,7 @@ export default function Landing() {
     <div className="landing">
       <header className={'public-nav ' + (solid || menu ? 'solid' : '')}>
         <Brand />
-        <nav aria-label="Main" className={menu ? 'open' : ''}>
+        <nav aria-label={t('Main')} className={menu ? 'open' : ''}>
           {links.map((name) => (
             <a
               key={name}
@@ -193,7 +193,7 @@ export default function Landing() {
           </Link>
           <button
             className="mobile-menu"
-            aria-label="Toggle menu"
+            aria-label={t('Toggle menu')}
             aria-expanded={menu}
             onClick={() => setMenu(!menu)}
           >
@@ -242,12 +242,12 @@ export default function Landing() {
                   aria-hidden="true"
                 >
                   <div className="cam-marker">
-                    <span>Camera 01</span>
+                    <span>{t('Camera 01')}</span>
                     <b />
                   </div>
                   <div className="zone-marker">
                     <div />
-                    <span>Restricted zone</span>
+                    <span>{t('Restricted zone')}</span>
                   </div>
                 </div>
                 <div
@@ -298,20 +298,23 @@ export default function Landing() {
             )}
             {scene >= 1 && scene <= 3 && (
               <div className="chapter" key={scene}>
-                <div className="eyebrow">{copy[scene - 1][0]}</div>
+                <div className="eyebrow">{t(copy[scene - 1][0])}</div>
                 <h2>{t(copy[scene - 1][1])}</h2>
                 {scene === 1 ? (
                   <>
-                    <section aria-label="Project mission">
+                    <section aria-label={t('Project mission')}>
                       <p>{t(copy[0][2])}</p>
                     </section>
-                    <section aria-label="Strongroom security challenges">
+                    <section aria-label={t('Strongroom security challenges')}>
                       <p>
-                        Officers watching several entrances can miss a brief crossing. {brand.name}{' '}
-                        flags the moment and links it to the camera view for review.
+                        {t(
+                          'Officers watching several entrances can miss a brief crossing. ' +
+                            brand.name +
+                            ' flags the moment and links it to the camera view for review.',
+                        )}
                       </p>
                     </section>
-                    <div className="chapter-tag micro">Camera 01 · Edge AI processing</div>
+                    <div className="chapter-tag micro">{t('Camera 01 · Edge AI processing')}</div>
                   </>
                 ) : (
                   <p>{t(copy[scene - 1][2])}</p>
@@ -340,9 +343,9 @@ export default function Landing() {
                 onClick={() => go(scene === 4 ? 'architecture' : shots[scene + 1])}
               >
                 <ArrowDown size={16} />
-                <span>{scene === 4 ? 'Architecture' : 'Scroll to explore'}</span>
+                <span>{t(scene === 4 ? 'Architecture' : 'Scroll to explore')}</span>
               </button>
-              <div className="project-plate" aria-label={'Project ' + brand.projectId}>
+              <div className="project-plate" aria-label={t('Project') + ' ' + brand.projectId}>
                 <i />
                 {brand.projectId}
               </div>
@@ -355,13 +358,13 @@ export default function Landing() {
                 <button
                   disabled={scene === 0}
                   onClick={() => go(shots[scene - 1])}
-                  aria-label="Previous scene"
+                  aria-label={t('Previous scene')}
                 >
                   <ChevronLeft size={17} />
                 </button>
                 <button
                   onClick={() => go(scene === 4 ? 'architecture' : shots[scene + 1])}
-                  aria-label="Next scene"
+                  aria-label={t('Next scene')}
                 >
                   <ChevronRight size={17} />
                 </button>
@@ -378,7 +381,7 @@ export default function Landing() {
           {brand.hindiName}
         </span>
         <p>
-          {brand.projectId} · {brand.title}
+          {brand.projectId} · {t(brand.title)}
         </p>
         <a
           href="#faq"
@@ -388,18 +391,20 @@ export default function Landing() {
             go('faq')
           }}
         >
-          FAQ
+          {t('FAQ')}
         </a>
         {failed ? (
           <Link className="link" to="/webgl-unavailable">
-            WebGL unavailable
+            {t('WebGL unavailable')}
           </Link>
         ) : (
           <label>
             {t('Scene quality')}{' '}
             <select value={quality} onChange={(e) => setQuality(e.target.value as Quality)}>
               {['High', 'Medium', 'Low'].map((x) => (
-                <option key={x}>{x}</option>
+                <option key={x} value={x}>
+                  {t(x)}
+                </option>
               ))}
             </select>
           </label>

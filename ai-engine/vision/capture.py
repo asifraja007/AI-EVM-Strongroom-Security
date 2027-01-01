@@ -83,6 +83,7 @@ class Capture(threading.Thread):
         start = time.monotonic()
         rate = cap.get(cv.CAP_PROP_FPS)
         period = 1 / rate if 0 < rate <= 240 else 1 / 15
+        stride = max(1, round(1 / (period * self.options.frequency)))
         frames = 0
         samples: deque[float] = deque(maxlen=15)
         while not self.halt.is_set():
@@ -91,10 +92,14 @@ class Capture(threading.Thread):
                 return frames > 0
             frames += 1
             if self.test:
+                # Keep the same source samples as offline evaluation even if
+                # inference takes longer than the time between video frames.
+                if (frames - 1) % stride:
+                    continue
                 if self.halt.wait(max(0, start + (frames - 1) * period - time.monotonic())):
                     break
             tick = time.monotonic()
-            if tick < next_sample:
+            if not self.test and tick < next_sample:
                 continue
             next_sample = tick + 1 / self.options.frequency
             ms = time.time_ns() // 1000000

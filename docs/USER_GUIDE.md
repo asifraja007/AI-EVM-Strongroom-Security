@@ -10,4 +10,10 @@
 8. Administrators and auditors can review the audit log. An administrator can set escalation and post-resolution retention in Settings. Both rules default to zero. A nonzero retention period permanently removes eligible media on a maintenance pass. Keep it disabled without an approved retention policy.
 9. In monitoring, switch grids, drag feeds, or focus a camera link and use Alt plus the left or right arrow. Save the layout on this device. The floor-plan tool accepts authorized PNG or JPEG files, shows approximate coverage and discards the diagram when you leave the view. Use the language button for Hindi or English.
 
+### Restore approximate camera positions
+
+Choose the site first. Select a camera, click the diagram or press Enter on the diagram to place a marker, then adjust with the arrow keys and orientation slider. Select **Remove marker** to undo a placement. **Save positions** downloads a JSON file containing camera identifiers, normalized positions, rotation and an identifier for the diagram. Treat this file as sensitive site information. Keep it in approved storage. The image stays on the device.
+
+When returning, select the same site and exact same image file, then choose **Load positions**. Loading replaces the displayed markers. A different image, missing camera or invalid coordinate will prevent restoration. The fictional demo layout has its own identifier. Custom diagram matching requires browser Web Crypto, available on localhost or HTTPS. The cones are illustrative. They do not establish blind spots, distance or surveyed coverage.
+
 After the exercise, disable the camera if monitoring is no longer needed. Review System Health and allow pending events to synchronize before stopping services.

@@ -32,7 +32,7 @@ export default function StatusPage({
       <Brand />
       <span className="micro">{code}</span>
       <h1>{t(title)}</h1>
-      <p>{body}</p>
+      <p>{t(body)}</p>
       <div className="row">
         {failure && (
           <button className="btn" onClick={retry || (() => location.reload())}>
@@ -43,7 +43,7 @@ export default function StatusPage({
           className="btn primary"
           to={code === '403' ? '/dashboard' : code === '401' || failure ? '/login' : '/'}
         >
-          {code === '403' ? 'Overview' : code === '401' || failure ? 'Sign in' : 'Back home'}
+          {t(code === '403' ? 'Overview' : code === '401' || failure ? 'Sign in' : 'Back home')}
         </Link>
       </div>
     </main>

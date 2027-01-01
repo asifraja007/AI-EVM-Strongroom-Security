@@ -1,5 +1,12 @@
 # MATKAVACH 2.0 engineering checklist
 
+## Follow-up at 5223bb1
+
+- [x] P0 Keep historical filtering, site boundaries, evidence and open incidents correct when paging.
+- [x] P1 Bound history queries and avoid repeated downloads during polling. Support older audit entries.
+- [x] P2 Extend Hindi controls and improve diagram and evidence navigation.
+- [x] P3 Validate on Windows with an isolated database and the controlled recording.
+
 ## Starting point
 
 At revision `0f030f6` the React console and staged media worked. The service, computer vision, infrastructure, CI and root guide were scaffolds. No operational schema or provisioned credentials were found. The existing typed API, demo adapters, WebSocket client and interactive WebGL presentation were retained. Frontend lint, type checking, nine unit tests, 17 browser tests and the production build passed in the baseline. The browser server required loopback access.
@@ -20,8 +27,8 @@ At revision `0f030f6` the React console and staged media worked. The service, co
 
 - [ ] Complete Hindi coverage and review translations with officers. Extend manual assistive technology, browser, hardware and long-duration memory testing.
 - [ ] Validate the device adapters, detector quality and health thresholds on approved hardware. Establish capacity and source clock accuracy.
-- [ ] Add persistent, calibrated site diagrams if authorized. The current view is intentionally temporary and approximate.
-- [ ] Paginate the full dashboard history and size media, queue storage and recovery for a production workload.
+- [ ] Obtain surveyed calibration before using the diagram for physical measurements. Operators can save and restore approximate camera markers separately from the image.
+- [ ] Measure multi-site capacity and size media, queue storage and recovery. The console uses paged reads and still assembles the full authorized incident set in memory.
 - [ ] Validate upstream TLS, mail delivery, key handling, backup restoration, failover, release licensing and production access policies. Run CI on its hosted runner.
 
 See the [delivery report](DELIVERY_REPORT.md) for the feature status table, commands, file inventory and verification limits.

@@ -1,3 +1,4 @@
+import { AuditLog } from '../../components/ui/AuditLog'
 import { useT } from '../../config/language'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -50,25 +51,25 @@ export function Viewer({ item, close }: { item: FileInfo; close: () => void }) {
   }, [item.id, retry])
   async function get() {
     try {
-      if (!confirm('Download this evidence to this device?')) return
+      if (!confirm(t('Download this evidence to this device?'))) return
       if (session.demo && !(await save({ op: 'access', value: item.id, download: true }, ''))) return
       const blob = session.demo
         ? await (await fetch(url)).blob()
         : await request<Blob>(path + '?download=1', 'GET', undefined, true)
       download(blob, item.id + '.' + (video ? 'webm' : 'webp'))
-      toast.success('Download started')
+      toast.success(t('Download started'))
     } catch {
-      toast.error('Download denied or unavailable.')
+      toast.error(t('Download denied or unavailable.'))
     }
   }
   return (
-    <Modal title={item.type + ' · ' + item.id} close={close}>
+    <Modal title={t(item.type) + ' · ' + item.id} close={close}>
       <div className="stack">
         {!session.demo && video && (
           <small>
             {item.id.startsWith('SOURCE-')
-              ? 'Original test recording'
-              : 'Sampled video · Timing approximate'}
+              ? t('Original test recording')
+              : t('Sampled video · Timing approximate')}
           </small>
         )}
         {error ? (
@@ -79,7 +80,7 @@ export function Viewer({ item, close }: { item: FileInfo; close: () => void }) {
               attempt(retry + 1)
             }}
           >
-            Preview unavailable · Retry
+            {t('Preview unavailable · Retry')}
           </button>
         ) : url ? (
           <div className="overflow-auto max-h-96">
@@ -124,18 +125,16 @@ export function Viewer({ item, close }: { item: FileInfo; close: () => void }) {
         </p>
         {!session.demo && item.integrity && (
           <p>
-            Integrity ·{' '}
-            {url && !error ? 'Verified on access' : error ? 'Preview unavailable' : item.integrity}
+            {t('Integrity')} ·{' '}
+            {t(url && !error ? 'Verified on access' : error ? 'Preview unavailable' : item.integrity)}
           </p>
         )}
-        <h3>{t('Access history')}</h3>
-        {data.audit
-          .filter((h) => h.text.endsWith(' ' + item.id))
-          .map((h, i) => (
-            <small key={i}>
-              {format(h.time)} · {h.actor} · {h.text}
-            </small>
-          ))}
+        {(session.demo || session.user.role !== 'Security Officer') && (url || error) && (
+          <>
+            <h3>{t('Access history')}</h3>
+            <AuditLog key={item.id} evidence={item.id} />
+          </>
+        )}
       </div>
     </Modal>
   )
@@ -144,6 +143,7 @@ export default function Evidence() {
   const t = useT()
 
   const { session, data } = useWorkspace()
+  const [page, go] = useState(0)
   const [q, search] = useState(''),
     [grid, toggle] = useState(true),
     [type, pick] = useState('All media'),
@@ -155,24 +155,26 @@ export default function Evidence() {
       (!date || date === dateKey(e.time)) &&
       (e.id + e.camera + e.incident).toLowerCase().includes(q.toLowerCase()),
   )
+  const total = Math.max(1, Math.ceil(items.length / 24))
+  const current = Math.min(total - 1, page)
   return (
     <div className="stack">
       <div className="row between">
         <h1>{t('Evidence')}</h1>
         <button className="btn" onClick={() => toggle(!grid)}>
-          {grid ? 'List view' : 'Grid view'}
+          {t(grid ? 'List view' : 'Grid view')}
         </button>
       </div>
-      <div className="row">
+      <div className="row" onChange={() => go(0)}>
         <input
           aria-label={t('Search evidence')}
-          placeholder="Camera or incident ID"
+          placeholder={t('Camera or incident ID')}
           value={q}
           onChange={(e) => search(e.target.value)}
         />
         <Select label="Media type" value={type} set={pick} items={['All media', 'Image', 'Video']} />
         <input
-          aria-label="Capture date"
+          aria-label={t('Capture date')}
           type="date"
           value={date}
           onChange={(e) => day(e.target.value)}
@@ -180,7 +182,7 @@ export default function Evidence() {
       </div>
       {!items.length && <Empty />}
       <div className={grid ? 'gallery' : ''}>
-        {items.map((e) => {
+        {items.slice(current * 24, (current + 1) * 24).map((e) => {
           const c = data.cameras.find((c) => c.id === e.camera)
           return (
             <button
@@ -192,15 +194,28 @@ export default function Evidence() {
                 <img loading="lazy" className="mb-3" alt="" src={frame(c)} />
               )}
               <strong>
-                {e.type} · {e.incident}
+                {t(e.type)} · {e.incident}
               </strong>
               <small className="block">
-                {e.camera} · {format(e.time)} {e.integrity}
+                {e.camera} · {format(e.time)} {t(e.integrity || '')}
               </small>
             </button>
           )
         })}
       </div>
+      {total > 1 && (
+        <div className="row between">
+          <button className="btn" disabled={!current} onClick={() => go(current - 1)}>
+            {t('Previous')}
+          </button>
+          <span role="status">
+            {current + 1} / {total}
+          </span>
+          <button className="btn" disabled={current + 1 === total} onClick={() => go(current + 1)}>
+            {t('Next')}
+          </button>
+        </div>
+      )}
       {item && items.some((i) => i.id === item.id) && (
         <Viewer item={item} close={() => view(undefined)} />
       )}
