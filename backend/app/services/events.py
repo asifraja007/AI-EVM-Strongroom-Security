@@ -73,6 +73,16 @@ def store_media(db, identity, incident, time, kind, content):
 
 
 def record(db, event, snapshot):
+    if "parent" in event:
+        if not db.scalar(select(evidence.c.id).where(evidence.c.id == event["id"])):
+            parent = db.execute(
+                select(incidents.c.id, events.c.time)
+                .join(events)
+                .where(events.c.id == event["parent"])
+            ).one()
+            store_media(db, event["id"], parent.id, parent.time, "Video", snapshot)
+            log(db, "Capture", "Video " + ("saved " if snapshot else "unavailable ") + event["id"])
+        return
     if db.scalar(select(events.c.id).where(events.c.id == event["id"])):
         return
     rev = one(db, revisions, event["revision_id"])
@@ -116,11 +126,13 @@ def housekeeping(db):
             )
         )
         for identity, site in db.execute(stmt).all():
-            db.execute(
+            changed = db.execute(
                 update(incidents)
                 .where(incidents.c.id == identity, incidents.c.status == "New")
                 .values(severity="Critical")
             )
+            if not changed.rowcount:
+                continue
             db.execute(
                 notifications.insert().values(
                     incident=identity, site=site, time=now(), kind="Escalation"

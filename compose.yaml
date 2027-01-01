@@ -1,0 +1,66 @@
+name: matkavach
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+services:
+  database:
+    <<: *common
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: matkavach
+      POSTGRES_USER: matkavach
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a URL-safe POSTGRES_PASSWORD}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, matkavach]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+    mem_limit: 768m
+  backend:
+    <<: *common
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://matkavach:${POSTGRES_PASSWORD}@database/matkavach
+      MAT_ORIGINS: ${MAT_ORIGINS:-http://127.0.0.1:8080,http://localhost:8080}
+      MAT_ENV: ${MAT_ENV:-development}
+      MAT_SOURCES: ${MAT_SOURCES:-{}}
+      MAT_WORKERS: ${MAT_WORKERS:-2}
+      MAT_TOTP: ${MAT_TOTP:-{}}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    volumes: [queue:/data]
+    mem_limit: 2g
+    cpus: 3
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+  frontend:
+    <<: *common
+    build:
+      context: frontend
+      args:
+        VITE_DEMO_MODE: ${VITE_DEMO_MODE:-false}
+    ports: ["127.0.0.1:${MAT_PORT:-8080}:80"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1/]
+      interval: 20s
+    mem_limit: 192m
+volumes:
+  database:
+  queue:

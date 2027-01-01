@@ -1,8 +1,13 @@
+import { useT, Language } from '../config/language'
+import { flushSync } from 'react-dom'
 import { brand } from '../config/brand'
 import { useEffect, useState, Suspense } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
+  Map,
+  Monitor,
+  Maximize,
   LayoutGrid,
   Video,
   Cctv,
@@ -36,8 +41,10 @@ import type { Workspace } from '../hooks/workspace'
 import '../styles/dashboard.css'
 const nav = [
   ['', LayoutGrid, 'Overview'],
+  ['command', Monitor, 'Command Center'],
   ['live', Video, 'Live Monitoring'],
   ['cameras', Cctv, 'Cameras'],
+  ['plan', Map, 'Floor plan'],
   ['zones', ScanLine, 'Perimeter Zones'],
   ['incidents', Siren, 'Incidents'],
   ['evidence', Images, 'Evidence'],
@@ -57,6 +64,7 @@ export function Clock() {
   return <time>{format(time)}</time>
 }
 export default function Shell() {
+  const [ending, transition] = useState(false)
   const { data, error, refetch } = useQuery({
     queryKey: ['session'],
     queryFn: current,
@@ -70,9 +78,11 @@ export default function Shell() {
     )
   if (!data) return <Loading />
   if (!data.user.enabled) return <Navigate to="/login" replace />
-  return <Console session={data} />
+  return ending ? <Loading /> : <Console session={data} transition={transition} />
 }
-function Console({ session }: { session: Session }) {
+function Console({ session, transition }: { session: Session; transition: (value: boolean) => void }) {
+  const t = useT()
+
   const { demo, user } = session,
     admin = user.role === 'Administrator',
     operator = user.role !== 'Auditor'
@@ -91,14 +101,22 @@ function Console({ session }: { session: Session }) {
     refetch,
   } = useQuery({ queryKey: key, queryFn: api.read, refetchInterval: demo ? false : 10000 })
   const mutation = useMutation({ mutationFn: api.write, networkMode: 'always', scope: { id: 'write' } })
-  const [online,network]=useState(navigator.onLine)
-  useEffect(()=>{const update=()=>network(navigator.onLine);window.addEventListener('online',update);window.addEventListener('offline',update);return ()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update)}},[])
+  const [online, network] = useState(navigator.onLine)
+  useEffect(() => {
+    const update = () => network(navigator.onLine)
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
+  }, [])
   const { connection, critical, dismiss } = useAlerts(session, refetch)
   const items = nav.filter(
     ([id]) =>
       !(
         (id === 'users' && !admin) ||
-        (id === 'live' && !operator) ||
+        (['live', 'plan', 'command'].includes(id) && !operator) ||
         (id === 'audit-logs' && user.role === 'Security Officer')
       ),
   )
@@ -140,11 +158,14 @@ function Console({ session }: { session: Session }) {
   }, [pathname, query])
   async function logout() {
     try {
+      flushSync(() => transition(true))
+      await client.cancelQueries()
       await end(demo)
       client.clear()
       pref.set({ site: 'All sites', seen: 0, alias: '' })
       navigate('/login', { replace: true })
     } catch {
+      transition(false)
       toast.error('Sign out failed. Check the service and retry.')
     }
   }
@@ -152,7 +173,7 @@ function Console({ session }: { session: Session }) {
     try {
       const result = await mutation.mutateAsync(action)
       client.setQueryData(key, result)
-      if (message) toast.success(message)
+      if (message) toast.success(t(message))
       return true
     } catch (e) {
       if (e instanceof ServiceError && e.status === 401) navigate('/session-expired')
@@ -177,7 +198,7 @@ function Console({ session }: { session: Session }) {
     )
   const ctx: Workspace = { data, session, admin, operator, save, busy: mutation.isPending, logout }
   const results = [
-    ...items.map(([id, , label]) => [label, id]),
+    ...items.map(([id, , label]) => [t(label), id]),
     ...data.incidents.map((i) => [i.id + ' · ' + i.zone, 'incidents?id=' + encodeURIComponent(i.id)]),
     ...data.cameras.map((c) => [c.name + ' · ' + c.id, 'cameras?q=' + encodeURIComponent(c.id)]),
   ]
@@ -202,18 +223,18 @@ function Console({ session }: { session: Session }) {
               key={name}
               to={'/dashboard' + (id ? '/' + id : '')}
               end
-              title={name}
-              aria-label={name}
+              title={t(name)}
+              aria-label={t(name)}
               onClick={() => menu(false)}
             >
               <Icon size={18} />
-              <span>{name}</span>
+              <span>{t(name)}</span>
             </NavLink>
           ))}
         </nav>
-        <button className="logout" onClick={() => open('Log out')} aria-label="Logout">
+        <button className="logout" onClick={() => open('Log out')} aria-label={t('Logout')}>
           <LogOut size={18} />
-          <span>Logout</span>
+          <span>{t('Logout')}</span>
         </button>
       </aside>
       <div className="desk">
@@ -226,11 +247,11 @@ function Console({ session }: { session: Session }) {
           >
             <PanelLeft size={19} />
           </button>
-          <button className="hamburger" aria-label="Open navigation" onClick={() => menu(true)}>
+          <button className="hamburger" aria-label={t('Open navigation')} onClick={() => menu(true)}>
             <Menu />
           </button>
           <div className="crumb">
-            <Link to="/dashboard">{brand.name}</Link> / <strong>{page[2]}</strong>
+            <Link to="/dashboard">{brand.name}</Link> / <strong>{t(page[2])}</strong>
           </div>
           <button
             className="search-key"
@@ -240,7 +261,7 @@ function Console({ session }: { session: Session }) {
           >
             <Search size={17} />
             <span>
-              Search <kbd>{shortcut}</kbd>
+              {t('Search')} <kbd>{shortcut}</kbd>
             </span>
           </button>
           <Select items={sites} value={site} label="Site" set={(site) => pref.set({ site })} />
@@ -264,20 +285,51 @@ function Console({ session }: { session: Session }) {
         <main id="main" className="workspace">
           <div className="row between statusline">
             <div className="row">
-              <span className="micro">{demo ? 'Demo · Simulated data' : 'Live workspace'}</span>
+              <span className="micro">{t(demo ? 'Demo · Simulated data' : 'Live workspace')}</span>
               <Badge value={connection} />
             </div>
-            <Clock />
+            <div className="row">
+              <Language />
+              <Clock />
+              {document.fullscreenEnabled && (
+                <button
+                  className="icon"
+                  aria-label="Toggle fullscreen"
+                  onClick={() => {
+                    void (
+                      document.fullscreenElement
+                        ? document.exitFullscreen()
+                        : document.documentElement.requestFullscreen()
+                    ).catch(() => toast.error('Fullscreen unavailable'))
+                  }}
+                >
+                  <Maximize size={17} />
+                </button>
+              )}
+            </div>
           </div>
-          {!demo&&!online&&<div role="alert">Network unavailable · Last synchronized {format(data.sync)}</div>}
-          {!demo&&data.health.warning&&<div role="alert">{data.health.warning}</div>}
-          {!demo&&!!data.health.pending&&<Link className="link" to="system-health">{data.health.pending} events pending synchronization</Link>}
-          {!demo&&!activeCritical&&data.incidents.some(i=>i.severity==='Critical'&&isOpen(i))&&<Link className="critical-banner row" to="incidents">Open critical incidents · {data.incidents.filter(i=>i.severity==='Critical'&&isOpen(i)).length} · Review</Link>}
+          {!demo && !online && (
+            <div role="alert">Network unavailable · Last synchronized {format(data.sync)}</div>
+          )}
+          {!demo && data.health.warning && <div role="alert">{data.health.warning}</div>}
+          {!demo && !!data.health.pending && (
+            <Link className="link" to="system-health">
+              {data.health.pending} events pending synchronization
+            </Link>
+          )}
+          {!demo &&
+            !activeCritical &&
+            data.incidents.some((i) => i.severity === 'Critical' && isOpen(i)) && (
+              <Link className="critical-banner row" to="incidents">
+                Open critical incidents ·{' '}
+                {data.incidents.filter((i) => i.severity === 'Critical' && isOpen(i)).length} · Review
+              </Link>
+            )}
           {error && (
             <div role="alert">
               Showing last synchronized data.{' '}
               <button onClick={() => refetch()} className="link">
-                Retry
+                {t('Retry')}
               </button>
             </div>
           )}
@@ -293,18 +345,18 @@ function Console({ session }: { session: Session }) {
         </main>
       </div>
       {dialog && (
-        <Modal title={dialog} close={() => open('')} drawer={dialog === 'Notifications'}>
+        <Modal title={t(dialog)} close={() => open('')} drawer={dialog === 'Notifications'}>
           {dialog === 'Log out' ? (
             <div className="stack">
               <p>End this session? {demo && 'Demo changes will be cleared.'}</p>
               <button className="btn destructive" onClick={logout}>
-                Confirm logout
+                {t('Confirm logout')}
               </button>
             </div>
           ) : dialog === 'Notifications' ? (
             <div className="stack">
               <button className="btn" onClick={() => pref.set({ seen: Date.now() })}>
-                Mark all as read
+                {t('Mark all as read')}
               </button>
               {!data.incidents.length && <Empty />}
               {data.incidents.map((i) => (
@@ -325,7 +377,7 @@ function Console({ session }: { session: Session }) {
           ) : (
             <div className="stack">
               <input
-                aria-label="Search"
+                aria-label={t('Search')}
                 placeholder="Pages, cameras or incidents"
                 value={q}
                 onChange={(e) => search(e.target.value)}

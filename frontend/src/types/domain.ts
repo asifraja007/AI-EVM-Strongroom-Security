@@ -22,7 +22,15 @@ export interface Camera {
   name: string
   site: string
   area: string
-  state: 'Online' | 'Offline' | 'Maintenance' | 'Connecting' | 'Reconnecting' | 'Degraded' | 'Frozen stream' | 'Stream unavailable'
+  state:
+    | 'Online'
+    | 'Offline'
+    | 'Maintenance'
+    | 'Connecting'
+    | 'Reconnecting'
+    | 'Degraded'
+    | 'Frozen stream'
+    | 'Stream unavailable'
   source?: string
   enabled?: boolean
   location?: string
@@ -43,8 +51,8 @@ export interface Zone {
   camera: string
   severity: Severity
   enabled: boolean
-  kind?: 'Polygon'|'Line'
-  direction?: 'Both'|'Entry'|'Exit'
+  kind?: 'Polygon' | 'Line'
+  direction?: 'Both' | 'Entry' | 'Exit'
   tolerance?: number
   dwell?: number
   start?: string
@@ -53,7 +61,7 @@ export interface Zone {
   points: Point[]
 }
 export interface Entry {
-  site?:string
+  site?: string
   time: number
   actor: string
   text: string

@@ -31,3 +31,37 @@ export function valid(points: Point[]) {
   }
   return Math.abs(area) > 0.001
 }
+
+export function validBoundary(points: Point[], kind = 'Polygon') {
+  return kind === 'Line'
+    ? points.length === 2 &&
+        points.every((p) => p.every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) &&
+        Math.hypot(points[0][0] - points[1][0], points[0][1] - points[1][1]) >= 0.002
+    : points.length <= 64 && valid(points)
+}
+export function testPath(points: Point[], path: Point[], kind = 'Polygon') {
+  if (!validBoundary(points, kind) || path.length < 2)
+    return 'Select a start and end point on the image.'
+  const [a, b] = path
+  if (kind === 'Line') {
+    const [c, d] = points
+    if (cross(c, d, a) * cross(c, d, b) >= 0 || cross(a, b, c) * cross(a, b, d) > 0)
+      return 'No crossing'
+    return cross(c, d, b) > 0 ? 'Entry' : 'Exit'
+  }
+  const inside = (p: Point) =>
+    points.reduce((result, c, i) => {
+      const d = points[(i + 1) % points.length]
+      return c[1] > p[1] !== d[1] > p[1] && cross(c, d, p) > 0 === d[1] > c[1] ? !result : result
+    }, false)
+  if (inside(a) !== inside(b)) return inside(b) ? 'Entry' : 'Exit'
+  if (
+    !inside(a) &&
+    points.some((c, i) => {
+      const d = points[(i + 1) % points.length]
+      return cross(c, d, a) * cross(c, d, b) < 0 && cross(a, b, c) * cross(a, b, d) < 0
+    })
+  )
+    return 'Entry and exit'
+  return 'No crossing'
+}

@@ -1,3 +1,4 @@
+import { useT, Language } from '../../config/language'
 import { brand } from '../../config/brand'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
@@ -13,6 +14,8 @@ import { demoAllowed, request } from '../../services/api/http'
 import { startDemo } from '../../services/adapters/session'
 import './auth.css'
 export default function Auth() {
+  const t = useT()
+
   const { pathname, search } = useLocation(),
     navigate = useNavigate(),
     client = useQueryClient()
@@ -27,7 +30,7 @@ export default function Auth() {
     password: forgot
       ? z.string().optional()
       : z.string().min(reset ? 12 : 1, reset ? 'Use at least 12 characters.' : 'Enter your password.'),
-    otp:z.string().optional(),
+    otp: z.string().optional(),
     remember: z.boolean().optional(),
   })
   const {
@@ -70,14 +73,15 @@ export default function Auth() {
           <div className="eyebrow">
             {brand.projectId} / {brand.name}
           </div>
-          <h2>{brand.tagline}</h2>
+          <h2>{t(brand.tagline)}</h2>
         </div>
       </aside>
       <div className="auth-form">
         <Brand />
+        <Language />
         <div className="auth-kicker micro">{brand.name} / Secure access</div>
         <h1>
-          {login ? 'Authorized Personnel Access' : forgot ? 'Forgot password?' : 'Reset password'}
+          {t(login ? 'Authorized Personnel Access' : forgot ? 'Forgot password?' : 'Reset password')}
         </h1>
         <p className="muted">
           {done
@@ -85,7 +89,7 @@ export default function Auth() {
               ? 'If your account exists, a link is on its way.'
               : 'Password updated.'
             : login
-              ? 'Access your strongroom monitoring workspace.'
+              ? t('Access your strongroom monitoring workspace.')
               : forgot
                 ? 'Enter your account email to request a reset link.'
                 : 'Choose a new password for your account.'}
@@ -94,7 +98,7 @@ export default function Auth() {
           <form onSubmit={submit} className="stack mt-7" noValidate>
             {!reset && (
               <label className="field">
-                Email address
+                {t('Email address')}
                 <input
                   type="email"
                   autoComplete="username"
@@ -105,14 +109,14 @@ export default function Auth() {
                 />
                 {errors.email && (
                   <span role="alert" id="email-error">
-                    {errors.email.message}
+                    {t(errors.email.message || '')}
                   </span>
                 )}
               </label>
             )}
             {!forgot && (
               <div className="field">
-                <label htmlFor="access-password">Password</label>
+                <label htmlFor="access-password">{t('Password')}</label>
                 <div className="password">
                   <input
                     id="access-password"
@@ -124,7 +128,7 @@ export default function Auth() {
                   />
                   <button
                     type="button"
-                    aria-label={show ? 'Hide password' : 'Show password'}
+                    aria-label={t(show ? 'Hide password' : 'Show password')}
                     onClick={() => toggle(!show)}
                   >
                     <Icon size={18} />
@@ -132,43 +136,56 @@ export default function Auth() {
                 </div>
                 {errors.password && (
                   <span role="alert" id="password-error">
-                    {errors.password.message}
+                    {t(errors.password.message || '')}
                   </span>
                 )}
               </div>
             )}
-            {login&&<details><summary>Two-factor authentication</summary><label className="field">Authenticator code<input autoComplete="one-time-code" inputMode="numeric" maxLength={6} {...register('otp')}/></label></details>}
+            {login && (
+              <details>
+                <summary>{t('Two-factor authentication')}</summary>
+                <label className="field">
+                  {t('Authenticator code')}
+                  <input
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    maxLength={6}
+                    {...register('otp')}
+                  />
+                </label>
+              </details>
+            )}
             {login && (
               <div className="row between text-sm">
                 <label>
                   <input type="checkbox" {...register('remember')} />
-                  Remember me
+                  {t('Remember me')}
                 </label>
                 <Link className="link" to="/forgot-password">
-                  Forgot password?
+                  {t('Forgot password?')}
                 </Link>
               </div>
             )}
-            {errors.root && <p role="alert">{errors.root.message}</p>}
+            {errors.root && <p role="alert">{t(errors.root.message || '')}</p>}
             <button disabled={isSubmitting} className="btn primary">
-              {login ? 'Sign in' : forgot ? 'Send reset link' : 'Update password'}
+              {t(login ? 'Sign in' : forgot ? 'Send reset link' : 'Update password')}
               {isSubmitting ? <LoaderCircle className="animate-spin" /> : <ArrowRight size={17} />}
             </button>
           </form>
         )}
         {login && demoAllowed && (
           <div className="stack mt-8 border-t demo-access pt-6">
-            <p className="micro">Demo access · Simulated data</p>
+            <p className="micro">{t('Demo access · Simulated data')}</p>
             <Select label="Demo role" value={role} items={roles} set={(x) => pick(x as Role)} />
             <button className="btn" disabled={isSubmitting} onClick={() => enter(startDemo(role))}>
               <Play size={16} />
-              Launch Demo
+              {t('Launch Demo')}
             </button>
           </div>
         )}
         {!login && (
           <Link className="link block mt-6" to="/login">
-            Back to sign in
+            {t('Back to sign in')}
           </Link>
         )}
       </div>

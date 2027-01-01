@@ -724,3 +724,113 @@ tr:hover {
     padding: 4px;
   }
 }
+
+@media print {
+  @page {
+    margin: 16mm;
+    @bottom-center {
+      content: counter(page);
+    }
+  }
+  body:has(.generated-report) .workspace > :not(.stack),
+  .workspace > .stack:has(.generated-report) > :not(:has(.generated-report)),
+  .row:has(> .generated-report) > :not(.generated-report) {
+    display: none !important;
+  }
+  .generated-report {
+    color: black;
+    background: white;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+  .generated-report article {
+    break-inside: avoid;
+    margin-top: 16px;
+    border-top: 1px solid #888;
+    padding: 8px 0;
+  }
+}
+.workspace .list-item {
+  overflow-wrap: anywhere;
+}
+.feed-slot {
+  min-width: 0;
+  align-self: center;
+}
+.feed-slot[draggable='true'] {
+  cursor: grab;
+}
+@media (min-width: 1280px) {
+  .grid-feeds.n16 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .grid-feeds.n16 {
+    grid-template-columns: 1fr;
+  }
+  .segments {
+    flex-wrap: wrap;
+  }
+}
+.plan-scroll {
+  overflow: auto;
+  max-height: 68vh;
+}
+.plan-scroll:fullscreen {
+  max-height: none;
+}
+.plan {
+  position: relative;
+  min-width: 380px;
+  overflow: hidden;
+}
+.plan-sheet,
+.fictional,
+.plan-sheet img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fictional {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 6%;
+  padding: 6%;
+  background-color: var(--background);
+  background-image:
+    linear-gradient(var(--surface) 1px, transparent 1px),
+    linear-gradient(90deg, var(--surface) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.fictional span {
+  display: grid;
+  place-items: center;
+  border: 4px double var(--control-border);
+  color: var(--silver);
+}
+.pin {
+  position: absolute;
+  display: grid;
+  max-width: 150px;
+  background: #10100f;
+  padding: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--primary);
+}
+.pin i {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 110px;
+  height: 118px;
+  margin-top: -59px;
+  background: #f47b3552;
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  transform-origin: left;
+  z-index: -1;
+}

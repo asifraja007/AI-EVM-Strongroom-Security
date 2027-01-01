@@ -1,3 +1,4 @@
+import { useT } from '../../config/language'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -8,6 +9,8 @@ import { Empty, Modal, Select } from '../../components/ui/Controls'
 import { download, frame } from '../monitoring/Player'
 import { request } from '../../services/api/http'
 export function Viewer({ item, close }: { item: FileInfo; close: () => void }) {
+  const t = useT()
+
   const { session, data, admin, save } = useWorkspace()
   const [zoom, scale] = useState(1),
     [url, set] = useState(''),
@@ -61,6 +64,13 @@ export function Viewer({ item, close }: { item: FileInfo; close: () => void }) {
   return (
     <Modal title={item.type + ' · ' + item.id} close={close}>
       <div className="stack">
+        {!session.demo && video && (
+          <small>
+            {item.id.startsWith('SOURCE-')
+              ? 'Original test recording'
+              : 'Sampled video · Timing approximate'}
+          </small>
+        )}
         {error ? (
           <button
             className="btn"
@@ -94,14 +104,14 @@ export function Viewer({ item, close }: { item: FileInfo; close: () => void }) {
         )}
         <div className="row">
           <button className="btn" disabled={zoom === 1} onClick={() => scale(zoom - 1)}>
-            Zoom out
+            {t('Zoom out')}
           </button>
           <button className="btn" disabled={zoom === 4} onClick={() => scale(zoom + 1)}>
-            Zoom in
+            {t('Zoom in')}
           </button>
           {allowed && (
             <button className="btn" disabled={!url} onClick={get}>
-              Download
+              {t('Download')}
             </button>
           )}
         </div>
@@ -112,8 +122,13 @@ export function Viewer({ item, close }: { item: FileInfo; close: () => void }) {
             {item.incident}
           </Link>
         </p>
-        {!session.demo && item.integrity && <p>Integrity · {url&&!error?'Verified on access':error?'Preview unavailable':item.integrity}</p>}
-        <h3>Access history</h3>
+        {!session.demo && item.integrity && (
+          <p>
+            Integrity ·{' '}
+            {url && !error ? 'Verified on access' : error ? 'Preview unavailable' : item.integrity}
+          </p>
+        )}
+        <h3>{t('Access history')}</h3>
         {data.audit
           .filter((h) => h.text.endsWith(' ' + item.id))
           .map((h, i) => (
@@ -126,6 +141,8 @@ export function Viewer({ item, close }: { item: FileInfo; close: () => void }) {
   )
 }
 export default function Evidence() {
+  const t = useT()
+
   const { session, data } = useWorkspace()
   const [q, search] = useState(''),
     [grid, toggle] = useState(true),
@@ -141,14 +158,14 @@ export default function Evidence() {
   return (
     <div className="stack">
       <div className="row between">
-        <h1>Evidence</h1>
+        <h1>{t('Evidence')}</h1>
         <button className="btn" onClick={() => toggle(!grid)}>
           {grid ? 'List view' : 'Grid view'}
         </button>
       </div>
       <div className="row">
         <input
-          aria-label="Search evidence"
+          aria-label={t('Search evidence')}
           placeholder="Camera or incident ID"
           value={q}
           onChange={(e) => search(e.target.value)}
@@ -184,7 +201,9 @@ export default function Evidence() {
           )
         })}
       </div>
-      {item && items.some(i=>i.id===item.id) && <Viewer item={item} close={() => view(undefined)} />}
+      {item && items.some((i) => i.id === item.id) && (
+        <Viewer item={item} close={() => view(undefined)} />
+      )}
     </div>
   )
 }

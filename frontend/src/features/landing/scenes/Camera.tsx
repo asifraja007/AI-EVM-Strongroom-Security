@@ -104,6 +104,16 @@ function Lens({ high }: { high: boolean }) {
       <Disc z={0.3} r={0.403} d={0.092} />
       <Disc z={0.34} r={0.34} d={0.03} color="#5b4739" />
       <Grip count={high ? 8 : 3} />
+      <mesh position-z={0.345}>
+        <torusGeometry args={[0.364, 0.018, 8, 64]} />
+        <meshStandardMaterial color="#11110f" roughness={0.87} />
+      </mesh>
+      {high && (
+        <mesh position-z={0.375}>
+          <torusGeometry args={[0.295, 0.009, 8, 64]} />
+          <meshPhysicalMaterial color="#be936a" metalness={0.86} roughness={0.19} clearcoat={0.8} />
+        </mesh>
+      )}
       <mesh scale={[1, 1, 0.34]} position-z={0.34}>
         <sphereGeometry args={[0.3, 48, 24]} />
         <meshPhysicalMaterial
@@ -235,6 +245,14 @@ export default function Camera({ spread, selected, hover, onPick, onHover, detai
     </group>,
     <group key="mount">
       <Disc z={0} r={0.52} d={0.15} color={silver} />
+      {[0, 1, 2, 3].map((n) => (
+        <group key={n} rotation-z={(n * Math.PI) / 2 + Math.PI / 4}>
+          <mesh rotation-x={Math.PI / 2} position={[0.41, 0, 0.08]}>
+            <cylinderGeometry args={[0.05, 0.05, 0.045, 6]} />
+            <meshStandardMaterial color="#45443f" roughness={0.32} metalness={0.8} />
+          </mesh>
+        </group>
+      ))}
       <Disc z={0.285} r={0.16} d={0.52} color={silver} />
       <Disc z={0.52} r={0.26} d={0.3} />
       <Case pos={[0, 0, 0.79]} dims={[0.65, 0.65, 0.24]} color={silver} />

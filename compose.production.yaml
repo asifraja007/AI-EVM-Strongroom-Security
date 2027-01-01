@@ -1,0 +1,9 @@
+services:
+  backend:
+    environment:
+      MAT_ENV: production
+      MAT_ORIGINS: ${MAT_ORIGINS:?Set the public HTTPS origin}
+  frontend:
+    build:
+      args:
+        VITE_DEMO_MODE: "false"

@@ -41,14 +41,67 @@ export default function Room({ high, opacity }: { high: boolean; opacity: number
   }, [high])
   useEffect(() => () => geometry.dispose(), [geometry])
   return (
-    <mesh geometry={geometry}>
-      <shaderMaterial
-        uniforms={uniforms}
-        uniforms-opacity-value={opacity}
-        vertexShader={vertexShader}
-        fragmentShader={fragmentShader}
-        transparent
-      />
-    </mesh>
+    <>
+      {' '}
+      <mesh geometry={geometry}>
+        <shaderMaterial
+          uniforms={uniforms}
+          uniforms-opacity-value={opacity}
+          vertexShader={vertexShader}
+          fragmentShader={fragmentShader}
+          transparent
+        />
+      </mesh>
+      {/* Match the projected wheel at the establishing pose and let it parallax on approach. */}
+      <group position={[3.54, 0.144, 0.38]} scale={0.96}>
+        <mesh>
+          <torusGeometry args={[0.87, 0.048, high ? 16 : 8, high ? 96 : 48]} />
+          <meshPhysicalMaterial
+            color="#93928b"
+            metalness={0.91}
+            roughness={0.31}
+            clearcoat={0.15}
+            transparent
+            opacity={opacity}
+          />
+        </mesh>
+        <mesh rotation-x={Math.PI / 2}>
+          <cylinderGeometry args={[0.19, 0.205, 0.12, 32]} />
+          <meshStandardMaterial
+            color="#65635f"
+            metalness={0.87}
+            roughness={0.35}
+            transparent
+            opacity={opacity}
+          />
+        </mesh>
+        {Array.from({ length: 6 }, (_, i) => (
+          <group key={i} rotation-z={(i * Math.PI) / 3}>
+            <mesh position={[0, 0.52, 0]}>
+              <cylinderGeometry args={[0.029, 0.042, 0.7, 10]} />
+              <meshStandardMaterial
+                color="#aca9a0"
+                metalness={0.89}
+                roughness={0.29}
+                transparent
+                opacity={opacity}
+              />
+            </mesh>
+            {high && (
+              <mesh position={[0, 0.15, 0.07]} rotation-x={Math.PI / 2}>
+                <cylinderGeometry args={[0.025, 0.025, 0.022, 6]} />
+                <meshStandardMaterial
+                  color="#b6b3ac"
+                  metalness={0.74}
+                  roughness={0.36}
+                  transparent
+                  opacity={opacity}
+                />
+              </mesh>
+            )}
+          </group>
+        ))}
+      </group>
+    </>
   )
 }

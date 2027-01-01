@@ -1,3 +1,4 @@
+import { useT } from '../../config/language'
 import { brand } from '../../config/brand'
 import * as Dialog from '@radix-ui/react-dialog'
 import { AlertTriangle, CheckCircle2, CircleDot, X } from 'lucide-react'
@@ -13,6 +14,8 @@ export function Modal({
   children: ReactNode
   drawer?: boolean
 }) {
+  const t = useT()
+
   return (
     <Dialog.Root
       open
@@ -25,7 +28,7 @@ export function Modal({
         <Dialog.Content aria-describedby={undefined} className={'modal ' + (drawer ? 'drawer' : '')}>
           <div className="row between mb-5">
             <Dialog.Title>{title}</Dialog.Title>
-            <Dialog.Close aria-label="Close" className="icon">
+            <Dialog.Close aria-label={t('Close')} className="icon">
               <X size={18} />
             </Dialog.Close>
           </div>
@@ -36,6 +39,8 @@ export function Modal({
   )
 }
 export function Badge({ value }: { value: string }) {
+  const t = useT()
+
   const ok = ['Online', 'Resolved', 'Enabled', 'Connected'].includes(value),
     alert = ['Critical', 'High', 'New', 'Maintenance', 'Reconnecting', 'Disconnected'].includes(value)
   const Icon = ok ? CheckCircle2 : alert ? AlertTriangle : CircleDot
@@ -55,12 +60,14 @@ export function Badge({ value }: { value: string }) {
       }
     >
       <Icon size={13} />
-      {value}
+      {t(value)}
     </span>
   )
 }
 export function Empty({ children = 'No matching records.' }: { children?: ReactNode }) {
-  return <p className="empty">{children}</p>
+  const t = useT()
+
+  return <p className="empty">{typeof children === 'string' ? t(children) : children}</p>
 }
 export function Loading() {
   return (
@@ -85,10 +92,14 @@ export function Select({
   set: (v: string) => void
   items: readonly string[]
 }) {
+  const t = useT()
+
   return (
-    <select aria-label={label} value={value} onChange={(e) => set(e.target.value)}>
+    <select aria-label={t(label)} value={value} onChange={(e) => set(e.target.value)}>
       {items.map((x) => (
-        <option key={x}>{x}</option>
+        <option value={x} key={x}>
+          {t(x)}
+        </option>
       ))}
     </select>
   )

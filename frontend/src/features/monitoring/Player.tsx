@@ -1,3 +1,4 @@
+import { useT } from '../../config/language'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Camera as Snapshot, Maximize2, VideoOff, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
@@ -26,24 +27,54 @@ export default function Player({
   overlays?: boolean
   selected?: boolean
 }) {
+  const t = useT()
+
   const { session, data, save, admin } = useWorkspace()
   const ref = useRef<HTMLDivElement>(null)
   const [state, set] = useState<'Loading' | 'Ready' | 'Reconnecting' | 'Failed'>('Loading'),
     [retry, attempt] = useState(0)
-  const gateway=!!c.stream && c.transport==='frames' && !session.demo
-  const online = c.state === 'Online'||gateway
-  const ready=useCallback((ok:boolean)=>set(ok?'Ready':'Failed'),[])
+  const gateway = !!c.stream && c.transport === 'frames' && !session.demo
+  const online = c.state === 'Online' || gateway
+  const [fullscreen, expand] = useState(false)
+  useEffect(() => {
+    const update = () => expand(document.fullscreenElement === ref.current)
+    document.addEventListener('fullscreenchange', update)
+    return () => document.removeEventListener('fullscreenchange', update)
+  }, [])
+  const [received, report] = useState('')
+  const ready = useCallback((ok: boolean, health?: string) => {
+    set(ok ? 'Ready' : 'Failed')
+    report(health || '')
+  }, [])
+  const display = online
+    ? state === 'Ready'
+      ? gateway && received
+        ? received
+        : c.state
+      : state
+    : c.state
   const critical = data.incidents.find(
     (incident) => incident.camera === c.id && incident.severity === 'Critical' && isOpen(incident),
   )
   const simulated = session.demo,
     clip = simulated && c.image === 0
   function snapshot() {
-    const src = ref.current?.querySelector('img,video,canvas') as HTMLCanvasElement | HTMLImageElement | HTMLVideoElement
+    const src = ref.current?.querySelector('img,video,canvas') as
+      HTMLCanvasElement | HTMLImageElement | HTMLVideoElement
     if (!src) return
     const canvas = document.createElement('canvas')
-    canvas.width = src instanceof HTMLVideoElement?src.videoWidth:src instanceof HTMLImageElement?src.naturalWidth:src.width
-    canvas.height = src instanceof HTMLVideoElement?src.videoHeight:src instanceof HTMLImageElement?src.naturalHeight:src.height
+    canvas.width =
+      src instanceof HTMLVideoElement
+        ? src.videoWidth
+        : src instanceof HTMLImageElement
+          ? src.naturalWidth
+          : src.width
+    canvas.height =
+      src instanceof HTMLVideoElement
+        ? src.videoHeight
+        : src instanceof HTMLImageElement
+          ? src.naturalHeight
+          : src.height
     try {
       canvas.getContext('2d')!.drawImage(src, 0, 0, canvas.width, canvas.height)
       canvas.toBlob((b) => {
@@ -67,10 +98,10 @@ export default function Player({
   return (
     <div
       className="feed"
-      style={gateway && c.resolution?{aspectRatio:c.resolution.replace('x',' / ')}:undefined}
+      style={gateway && c.resolution ? { aspectRatio: c.resolution.replace('x', ' / ') } : undefined}
       data-selected={selected}
       ref={ref}
-      aria-label={c.name + ' · ' + (online ? (state === 'Ready' ? c.state : state) : c.state)}
+      aria-label={c.name + ' · ' + display}
     >
       <div className="feed-title">
         <Link title={c.name} to={'/dashboard/live?camera=' + encodeURIComponent(c.id)}>
@@ -82,54 +113,70 @@ export default function Player({
             to={'/dashboard/incidents?id=' + encodeURIComponent(critical.id)}
             aria-label={'Review critical incident ' + critical.id}
           >
-            Critical
+            {t('Critical')}
           </Link>
         )}
-        <span data-state={online ? state : c.state}>
+        <span data-state={display === 'Online' ? 'Ready' : display}>
           <i />
-          {online ? (state === 'Ready' ? c.state : state) : c.state}
+          {t(display)}
         </span>
       </div>
-      {online &&
-        (gateway?<Frames key={c.id} camera={c} ready={ready} full={selected} overlays={overlays}/>:simulated && !clip ? (
-          <img
-            key={retry}
-            alt={c.name}
-            src={frame(c)}
-            onLoad={() => set('Ready')}
-            onError={() => set('Failed')}
-          />
-        ) : (
-          <video
-            key={retry}
-            muted
-            loop
-            autoPlay
-            playsInline
-            crossOrigin="use-credentials"
-            src={clip ? '/images/crossing.webm' : c.stream}
-            onPlaying={() => set('Ready')}
-            onCanPlay={() => set('Ready')}
-            onTimeUpdate={(e) => {
-              if (e.currentTarget.readyState >= 2 && state === 'Loading') set('Ready')
-            }}
-            onWaiting={() => set('Loading')}
-            onError={() => set('Failed')}
-          />
-        ))}
-      {online && state === 'Ready' && overlays && (
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Active perimeters">
-          {data.zones
-            .filter((z) => z.camera === c.id && z.enabled)
-            .map((z) => {const Shape=z.kind==='Line'?'polyline':'polygon';return (
-              <Shape
-                key={z.id}
-                points={z.points.map(([x, y]) => x * 100 + ',' + y * 100).join(' ')}
-              />
-            )})}
-        </svg>
-      )}
-      {clip && overlays && online && state === 'Ready' && <Track player={ref.current} />}
+      <div
+        className="video-area"
+        style={{ aspectRatio: c.resolution?.replace('x', ' / ') || '16 / 9' }}
+      >
+        {online &&
+          (gateway ? (
+            <Frames
+              key={c.id}
+              camera={c}
+              ready={ready}
+              full={selected || fullscreen}
+              overlays={overlays}
+            />
+          ) : simulated && !clip ? (
+            <img
+              key={retry}
+              alt={c.name}
+              src={frame(c)}
+              onLoad={() => set('Ready')}
+              onError={() => set('Failed')}
+            />
+          ) : (
+            <video
+              key={retry}
+              muted
+              loop
+              autoPlay
+              playsInline
+              crossOrigin="use-credentials"
+              src={clip ? '/images/crossing.webm' : c.stream}
+              onPlaying={() => set('Ready')}
+              onCanPlay={() => set('Ready')}
+              onTimeUpdate={(e) => {
+                if (e.currentTarget.readyState >= 2 && state === 'Loading') set('Ready')
+              }}
+              onWaiting={() => set('Loading')}
+              onError={() => set('Failed')}
+            />
+          ))}
+        {online && state === 'Ready' && overlays && (
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Active perimeters">
+            {data.zones
+              .filter((z) => z.camera === c.id && z.enabled)
+              .map((z) => {
+                const Shape = z.kind === 'Line' ? 'polyline' : 'polygon'
+                return (
+                  <Shape
+                    key={z.id}
+                    points={z.points.map(([x, y]) => x * 100 + ',' + y * 100).join(' ')}
+                  />
+                )
+              })}
+          </svg>
+        )}
+        {clip && overlays && online && state === 'Ready' && <Track player={ref.current} />}
+      </div>
       {(!online || (!gateway && state !== 'Ready') || (!simulated && !c.stream)) && (
         <div className="feed-state">
           <VideoOff size={22} />
@@ -145,7 +192,7 @@ export default function Player({
       <div className="feed-foot">
         <time>
           {simulated && <span>SIM</span>}
-          {simulated?(clip?'Staged clip':'Still'):!gateway?'Timestamp unavailable':''}
+          {simulated ? (clip ? 'Staged clip' : 'Still') : !gateway ? 'Timestamp unavailable' : ''}
         </time>
         <div>
           {online && state === 'Ready' && (

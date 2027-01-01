@@ -1,0 +1,10 @@
+services:
+  frontend:
+    build:
+      args:
+        VITE_DEMO_MODE: "true"
+  backend:
+    environment:
+      MAT_SOURCES: '{"exercise":{"kind":"file","preserveOriginal":true,"input":"/fixtures/crossing.webm"}}'
+    volumes:
+      - ./frontend/public/images/crossing.webm:/fixtures/crossing.webm:ro

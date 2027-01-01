@@ -38,7 +38,9 @@ class People:
     def __init__(self, options):
         self.options = options
         self.model = cv.HOGDescriptor()
-        self.model.setSVMDetector(cv.HOGDescriptor.getDefaultPeopleDetector())
+        self.model.setSVMDetector(
+            np.asarray(cv.HOGDescriptor.getDefaultPeopleDetector(), dtype=np.float32)
+        )
 
     def detect(self, frame):
         if (
@@ -125,6 +127,7 @@ class Tracker:
 class Quality:
     def __init__(self, freeze):
         self.freeze = freeze * 1000
+        self.reference = None
         self.previous = None
         self.changed = 0
 
@@ -141,4 +144,12 @@ class Quality:
             return "Degraded", "Possible obstruction"
         if gray.mean() < 30 or gray.mean() > 230:
             return "Degraded", "Low visibility"
+        # Warn only on a large coherent shift relative to this connection's first clear frame.
+        pixels = gray.astype(np.float32)
+        if self.reference is None:
+            self.reference = pixels
+        else:
+            (dx, dy), response = cv.phaseCorrelate(self.reference, pixels)
+            if response > 0.5 and (abs(dx) > 9.6 or abs(dy) > 5.4):
+                return "Degraded", "Possible camera displacement"
         return "Online", ""

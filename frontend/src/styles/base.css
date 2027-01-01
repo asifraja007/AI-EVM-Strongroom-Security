@@ -287,3 +287,46 @@ textarea::placeholder {
   --normal-text: var(--text-primary);
   --normal-border: var(--border-hover);
 }
+.language {
+  font: 600 14px/1.5 var(--devanagari);
+  color: var(--silver);
+  min-width: 44px;
+  min-height: 44px;
+}
+.language:hover {
+  color: var(--primary);
+}
+html:lang(hi) {
+  --display: var(--devanagari);
+  font-family: var(--devanagari), sans-serif;
+}
+html:lang(hi) .landing h1 {
+  line-height: 1.12;
+  letter-spacing: 0;
+  font-size: clamp(34px, min(5.2vw, 8svh), 100px);
+}
+html:lang(hi) :is(h1, h2, h3, .btn, .micro, .eyebrow) {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+html:lang(hi) .sidebar nav a {
+  white-space: normal;
+}
+@media (max-width: 550px) {
+  .landing .public-nav,
+  .public-nav > .row {
+    gap: 3px;
+  }
+  .landing .public-nav .sign-in {
+    padding-inline: 6px;
+  }
+  .public-nav .sign-in svg {
+    display: none;
+  }
+  .landing .public-nav .brand {
+    font-size: 14px;
+  }
+  .landing .public-nav {
+    padding-inline: 10px;
+  }
+}

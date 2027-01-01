@@ -1,8 +1,13 @@
+import { useT } from '../../config/language'
+import { Policy } from './Policy'
+import { request } from '../../services/api/http'
 import { toast } from 'sonner'
 import { usePrefs, format } from '../../store/preferences'
 import { useWorkspace } from '../../hooks/workspace'
 import { Select } from '../../components/ui/Controls'
 export default function Settings() {
+  const t = useT()
+
   const p = usePrefs(),
     { session, logout } = useWorkspace()
   async function permission() {
@@ -19,17 +24,17 @@ export default function Settings() {
   }
   return (
     <div className="stack">
-      <h1>Settings</h1>
+      <h1>{t('Settings')}</h1>
       <div className="columns">
         <section className="panel stack">
-          <h2>Profile and display</h2>
+          <h2>{t('Profile and display')}</h2>
           <p>
             {session.user.name} · {session.user.role}
             <br />
             {session.user.email}
           </p>
           <label className="field">
-            Local display name
+            {t('Local display name')}
             <input
               value={p.alias}
               maxLength={50}
@@ -38,7 +43,7 @@ export default function Settings() {
             />
           </label>
           <label className="field">
-            Time zone
+            {t('Time zone')}
             <Select
               label="Time zone"
               value={p.timezone}
@@ -52,28 +57,43 @@ export default function Settings() {
               checked={p.compact}
               onChange={() => p.set({ compact: !p.compact })}
             />
-            Compact tables
+            {t('Compact tables')}
           </label>
           <label>
             <input type="checkbox" checked={p.motion} onChange={() => p.set({ motion: !p.motion })} />
-            Reduce motion
+            {t('Reduce motion')}
           </label>
           <small>Preferences save automatically on this device.</small>
         </section>
         <div className="stack">
           <section className="panel stack">
-            <h2>Notifications</h2>
+            <h2>{t('Notifications')}</h2>
             <label>
               <input type="checkbox" checked={p.sound} onChange={() => p.set({ sound: !p.sound })} />
-              Audible alerts
+              {t('Audible alerts')}
             </label>
             <label>
               <input type="checkbox" checked={p.desktop} onChange={permission} />
-              Browser notifications
+              {t('Browser notifications')}
             </label>
           </section>
           <section className="panel stack">
-            <h2>Current session</h2>
+            <h2>{t('Current session')}</h2>
+            {!session.demo && (
+              <button
+                className="btn"
+                onClick={async () => {
+                  try {
+                    await request('auth/revoke-others', 'POST')
+                    toast.success('Other sessions revoked')
+                  } catch {
+                    toast.error('Session update failed')
+                  }
+                }}
+              >
+                Sign out other sessions
+              </button>
+            )}
             <p>Expires {format(session.expires)}</p>
             <button
               className="btn"
@@ -81,9 +101,10 @@ export default function Settings() {
                 if (confirm('End this session?')) logout()
               }}
             >
-              Sign out
+              {t('Sign out')}
             </button>
           </section>
+          {!session.demo && session.user.role === 'Administrator' && <Policy />}
         </div>
       </div>
     </div>

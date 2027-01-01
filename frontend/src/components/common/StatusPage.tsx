@@ -1,3 +1,4 @@
+import { useT } from '../../config/language'
 import { brand } from '../../config/brand'
 import { Link, useLocation } from 'react-router-dom'
 import Brand from './Brand'
@@ -18,6 +19,8 @@ export default function StatusPage({
   failure?: boolean
   retry?: () => void
 }) {
+  const t = useT()
+
   const { pathname } = useLocation()
   const [code, title, body] = pages[failure ? '/service-unavailable' : pathname] || [
     '404',
@@ -28,12 +31,12 @@ export default function StatusPage({
     <main id="main" className="center-page">
       <Brand />
       <span className="micro">{code}</span>
-      <h1>{title}</h1>
+      <h1>{t(title)}</h1>
       <p>{body}</p>
       <div className="row">
         {failure && (
           <button className="btn" onClick={retry || (() => location.reload())}>
-            Retry
+            {t('Retry')}
           </button>
         )}
         <Link

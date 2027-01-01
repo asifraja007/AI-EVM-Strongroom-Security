@@ -1,3 +1,5 @@
+> **Historical frontend baseline.** This document records the initial client and proposal. The [2.0 contract](../../docs/API_CONTRACT.md) and [delivery report](../../docs/DELIVERY_REPORT.md) supersede its service status and verification notes.
+
 # MATKAVACH · MD0902
 
 - [x] 1. Inspect repo, initialize frontend and tokens

@@ -1,14 +1,17 @@
+import { useT } from '../../config/language'
 import { Link } from 'react-router-dom'
 import { format } from '../../store/preferences'
 import { Badge, Empty } from '../../components/ui/Controls'
 import type { Incident } from '../../types/domain'
 export function Timeline({ items, recent = false }: { items: Incident[]; recent?: boolean }) {
+  const t = useT()
+
   return (
     <section className="panel">
       <div className="row between">
-        <h2>{recent ? 'Open incidents' : 'Event timeline'}</h2>
+        <h2>{t(recent ? 'Open incidents' : 'Event timeline')}</h2>
         <Link className="link text-sm" to="/dashboard/incidents">
-          View all →
+          {t('View all →')}
         </Link>
       </div>
       {!items.length && <Empty />}

@@ -34,11 +34,17 @@ class Runtime:
         cv2.setNumThreads(1)
 
     def emit(self, item, content):
+        if "parent" in item:
+            item["id"] = ("SOURCE-" if item["original"] else "CLIP-") + item["parent"]
+            return self.enqueue(item, content)
         # Replaying an approved test file is one exercise per revision and event kind.
         key = item["revision_id"] + item["classification"]
         item["id"] = (
             "TEST-" + hashlib.sha256(key.encode()).hexdigest()[:32] if item["test"] else uid("E")
         )
+        self.enqueue(item, content)
+
+    def enqueue(self, item, content):
         while True:
             try:
                 self.queue.push(item, content)
@@ -73,7 +79,11 @@ class Runtime:
             return None
         full, small, tracks, stamp = task.packet
         return (small if preview else full), dict(
-            tracks=tracks, time=stamp, age=max(0, now() - stamp), state=self.status(item)["state"]
+            tracks=tracks,
+            test=task.test,
+            time=stamp,
+            age=max(0, now() - stamp),
+            state=self.status(item)["state"],
         )
 
     def health(self):

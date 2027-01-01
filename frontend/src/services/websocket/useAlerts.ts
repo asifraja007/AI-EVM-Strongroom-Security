@@ -37,7 +37,7 @@ export function useAlerts(session: Session, sync: () => void) {
       return () => window.removeEventListener('simulated-incident', listener)
     }
     const socket = new AlertSocket(
-      import.meta.env.VITE_WS_URL || base.replace(/^http/,'ws')+'/ws/alerts',
+      import.meta.env.VITE_WS_URL || base.replace(/^http/, 'ws') + '/ws/alerts',
       status,
       receive,
       sync,

@@ -1,3 +1,4 @@
+import { useT } from '../../config/language'
 import {
   Area,
   AreaChart,
@@ -13,7 +14,7 @@ import { useReducedMotion } from 'motion/react'
 import type { Data } from '../../types/domain'
 import { dateKey, usePrefs } from '../../store/preferences'
 import { severities } from '../../types/domain'
-import { dailyDurations } from '../../features/analytics/stats'
+import { shift, dailyDurations } from '../../features/analytics/stats'
 import { Empty } from '../ui/Controls'
 function graph(labels: string[]) {
   const counts = new Map<string, number>()
@@ -40,6 +41,7 @@ function Chart({
   unit?: '' | '%' | ' min'
   color?: string
 }) {
+  const t = useT()
   const percent = unit === '%'
   const Graph = area ? AreaChart : BarChart
   const reduced = useReducedMotion(),
@@ -53,7 +55,7 @@ function Chart({
   }
   return (
     <section className="panel">
-      <h2>{title}</h2>
+      <h2>{t(title)}</h2>
       {rows.length ? (
         <>
           <div style={{ height: 210, marginTop: 16 }}>
@@ -107,7 +109,7 @@ function Chart({
             </ResponsiveContainer>
           </div>
           <details>
-            <summary className="text-xs muted">Chart data</summary>
+            <summary className="text-xs muted">{t('Chart data')}</summary>
             {rows.map((r) => (
               <div className="row between" key={r.name}>
                 {r.name}
@@ -159,6 +161,21 @@ export default function Charts({ data, full = false }: { data: Data; full?: bool
       <Chart title="Incidents by zone" rows={graph(items.map((i) => i.zone))} />
       {full && (
         <>
+          <Chart
+            title="Weekly incidents · Monday start"
+            rows={graph(
+              items
+                .map((i) => {
+                  const day = dateKey(i.time, tz)
+                  return shift(day, -((new Date(day).getUTCDay() + 6) % 7))
+                })
+                .sort(),
+            )}
+          />
+          <Chart
+            title="Monthly incidents"
+            rows={graph(items.map((i) => dateKey(i.time, tz).slice(0, 7)).sort())}
+          />
           <Chart title="Mean response time" rows={dailyDurations(items, 'ack', tz)} unit=" min" area />
           <Chart
             title="Mean resolution time"

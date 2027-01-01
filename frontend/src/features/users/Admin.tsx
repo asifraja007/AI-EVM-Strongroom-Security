@@ -1,4 +1,5 @@
-import {useQuery} from '@tanstack/react-query'
+import { useT } from '../../config/language'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -8,10 +9,12 @@ import { roles, type Camera, type User } from '../../types/domain'
 import { format } from '../../store/preferences'
 import { request } from '../../services/api/http'
 function Account({ user, close }: { user: User; close: () => void }) {
-  const { data, save, busy,session } = useWorkspace()
+  const t = useT()
+
+  const { data, save, busy, session } = useWorkspace()
   const [item, set] = useState(user)
   return (
-    <Modal title={user.id ? 'Edit user' : 'Create user'} close={close}>
+    <Modal title={t(user.id ? 'Edit user' : 'Create user')} close={close}>
       <form
         className="stack"
         onSubmit={async (e) => {
@@ -28,14 +31,18 @@ function Account({ user, close }: { user: User; close: () => void }) {
             (await save({
               op: 'user',
               create: !item.id,
-              value: { ...item, site:item.role==='Administrator'?undefined:item.site, id: item.id || 'U-' + Date.now() },
+              value: {
+                ...item,
+                site: item.role === 'Administrator' ? undefined : item.site,
+                id: item.id || 'U-' + Date.now(),
+              },
             }))
           )
             close()
         }}
       >
         <label className="field">
-          Name
+          {t('Name')}
           <input
             required
             maxLength={80}
@@ -44,7 +51,7 @@ function Account({ user, close }: { user: User; close: () => void }) {
           />
         </label>
         <label className="field">
-          Email
+          {t('Email')}
           <input
             type="email"
             required
@@ -53,7 +60,7 @@ function Account({ user, close }: { user: User; close: () => void }) {
           />
         </label>
         <label className="field">
-          Role
+          {t('Role')}
           <Select
             label="Role"
             items={roles}
@@ -61,30 +68,55 @@ function Account({ user, close }: { user: User; close: () => void }) {
             set={(role) => set({ ...item, role: role as User['role'] })}
           />
         </label>
-        {!session.demo && item.role!=='Administrator'&&<label className="field">Site access<select value={item.site||''} onChange={e=>set({...item,site:e.target.value||undefined})}><option value="">All sites</option>{Array.from(new Set([...data.cameras.map(c=>c.site),...(user.site?[user.site]:[])])).map(site=><option key={site}>{site}</option>)}</select></label>}
-        {!session.demo && !user.id&&<small>Use password recovery to activate credentials. Email delivery must be configured.</small>}
+        {!session.demo && item.role !== 'Administrator' && (
+          <label className="field">
+            Site access
+            <select
+              value={item.site || ''}
+              onChange={(e) => set({ ...item, site: e.target.value || undefined })}
+            >
+              <option value="">{t('All sites')}</option>
+              {Array.from(
+                new Set([...data.cameras.map((c) => c.site), ...(user.site ? [user.site] : [])]),
+              ).map((site) => (
+                <option key={site}>{site}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!session.demo && !user.id && (
+          <small>
+            Use password recovery to activate credentials. Email delivery must be configured.
+          </small>
+        )}
         <label>
           <input
             type="checkbox"
             checked={item.enabled}
             onChange={() => set({ ...item, enabled: !item.enabled })}
           />
-          Enabled
+          {t('Enabled')}
         </label>
         <button className="btn primary" disabled={busy}>
-          Save user
+          {t('Save user')}
         </button>
       </form>
     </Modal>
   )
 }
 function CameraForm({ camera, close }: { camera: Camera; close: () => void }) {
+  const t = useT()
+
   const [item, set] = useState(camera)
   const { save, busy, session } = useWorkspace()
-  const registry=useQuery({queryKey:['sources'],queryFn:()=>request<{id:string;kind:string}[]>('sources'),enabled:!session.demo})
-  
+  const registry = useQuery({
+    queryKey: ['sources'],
+    queryFn: () => request<{ id: string; kind: string }[]>('sources'),
+    enabled: !session.demo,
+  })
+
   return (
-    <Modal title={camera.id ? 'Edit camera' : 'Register camera'} close={close}>
+    <Modal title={t(camera.id ? 'Edit camera' : 'Register camera')} close={close}>
       <form
         className="stack"
         onSubmit={async (e) => {
@@ -104,42 +136,84 @@ function CameraForm({ camera, close }: { camera: Camera; close: () => void }) {
       >
         {(['name', 'site', 'area'] as const).map((k, i) => (
           <label className="field" key={k}>
-            {['Camera name', 'Site', 'Zone assignment'][i]}
+            {t(['Camera name', 'Site', 'Zone assignment'][i])}
             <input
               required
               maxLength={65}
-              readOnly={!session.demo && !!camera.id && k!=='name'} value={item[k]}
+              readOnly={!session.demo && !!camera.id && k !== 'name'}
+              value={item[k]}
               onChange={(e) => set({ ...item, [k]: e.target.value })}
             />
           </label>
         ))}
-        {!session.demo&&<>
-        <label className="field">Physical location<input value={item.location||''} maxLength={120} onChange={e=>set({...item,location:e.target.value})}/></label>
-        <label className="field">Approved source<select disabled={!!camera.source} value={item.source||''} onChange={e=>set({...item,source:e.target.value||undefined,enabled:false})}><option value="">Unconnected</option>{registry.data?.map(s=><option key={s.id} value={s.id}>{s.id} · {s.kind==='file'?'Controlled test':s.kind}</option>)}</select></label>
-        {registry.error?<p role="alert">Source registry unavailable</p>:registry.data?.length===0&&<p>Provision a source on the server before enabling capture.</p>}
-        <label><input type="checkbox" disabled={!item.source} checked={!!item.enabled} onChange={e=>set({...item,state:'Offline',enabled:e.target.checked})}/> Approve capture, AI monitoring and evidence storage</label>
-        </>}
-        {(session.demo||!item.enabled)&&<label className="field">
-          Status
-          <Select
-            label="Camera status"
-            items={
-              session.demo
-                ? ['Online', 'Offline', 'Maintenance']
-                : ['Offline', 'Maintenance', ...(item.state === 'Online' ? ['Online'] : [])]
-            }
-            value={item.state}
-            set={(v) => set({ ...item, state: v as Camera['state'] })}
-          />
-        </label>}
+        {!session.demo && (
+          <>
+            <label className="field">
+              {t('Physical location')}
+              <input
+                value={item.location || ''}
+                maxLength={120}
+                onChange={(e) => set({ ...item, location: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              {t('Approved source')}
+              <select
+                disabled={!!camera.source}
+                value={item.source || ''}
+                onChange={(e) => set({ ...item, source: e.target.value || undefined, enabled: false })}
+              >
+                <option value="">Unconnected</option>
+                {registry.data?.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.id} · {s.kind === 'file' ? 'Controlled test' : s.kind}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {registry.error ? (
+              <p role="alert">Source registry unavailable</p>
+            ) : (
+              registry.data?.length === 0 && (
+                <p>Provision a source on the server before enabling capture.</p>
+              )
+            )}
+            <label>
+              <input
+                type="checkbox"
+                disabled={!item.source}
+                checked={!!item.enabled}
+                onChange={(e) => set({ ...item, state: 'Offline', enabled: e.target.checked })}
+              />{' '}
+              Approve capture, AI monitoring and evidence storage
+            </label>
+          </>
+        )}
+        {(session.demo || !item.enabled) && (
+          <label className="field">
+            {t('Status')}
+            <Select
+              label="Camera status"
+              items={
+                session.demo
+                  ? ['Online', 'Offline', 'Maintenance']
+                  : ['Offline', 'Maintenance', ...(item.state === 'Online' ? ['Online'] : [])]
+              }
+              value={item.state}
+              set={(v) => set({ ...item, state: v as Camera['state'] })}
+            />
+          </label>
+        )}
         <button className="btn primary" disabled={busy}>
-          Save camera
+          {t('Save camera')}
         </button>
       </form>
     </Modal>
   )
 }
 export default function Admin({ page }: { page: string }) {
+  const t = useT()
+
   const { data, session, admin, save, busy } = useWorkspace(),
     [params] = useSearchParams()
   const [q, search] = useState(params.get('q') || ''),
@@ -172,9 +246,16 @@ export default function Admin({ page }: { page: string }) {
     const rows = [
       ['Backend', status(h.backend)],
       ['AI engine', status(h.engine)],
-      ...(!session.demo?[
-      ['Database',status(h.database??null)],['CPU',h.cpu===undefined?'Unknown':h.cpu+'%'],['Memory',h.memory===undefined?'Unknown':h.memory+'%'],
-      ['Worker heartbeat',h.heartbeat?format(h.heartbeat):'Unknown'],['Last event',h.lastEvent?format(h.lastEvent):'None'],['Last event sync',h.lastSync?format(h.lastSync):'None']]:[]),
+      ...(!session.demo
+        ? [
+            ['Database', status(h.database ?? null)],
+            ['CPU', h.cpu === undefined ? 'Unknown' : h.cpu + '%'],
+            ['Memory', h.memory === undefined ? 'Unknown' : h.memory + '%'],
+            ['Worker heartbeat', h.heartbeat ? format(h.heartbeat) : 'Unknown'],
+            ['Last event', h.lastEvent ? format(h.lastEvent) : 'None'],
+            ['Last event sync', h.lastSync ? format(h.lastSync) : 'None'],
+          ]
+        : []),
       [
         'Connected cameras',
         data.cameras.filter((c) => c.state === 'Online').length + ' / ' + data.cameras.length,
@@ -185,9 +266,14 @@ export default function Admin({ page }: { page: string }) {
     ]
     return (
       <div className="stack">
-        <h1>System Health</h1>
-        {h.warning&&<p role="alert">{h.warning}</p>}
-        {data.cameras.some(c=>c.enabled && c.state!=='Online')&&<p>Check camera power, network, server source registry and worker capacity. Disable and re-enable the source after correcting a fault.</p>}
+        <h1>{t('System Health')}</h1>
+        {h.warning && <p role="alert">{h.warning}</p>}
+        {data.cameras.some((c) => c.enabled && c.state !== 'Online') && (
+          <p>
+            Check camera power, network, server source registry and worker capacity. Disable and
+            re-enable the source after correcting a fault.
+          </p>
+        )}
         <div className="gallery">
           {rows.map(([k, v]) => (
             <div className="metric" key={k}>
@@ -202,7 +288,9 @@ export default function Admin({ page }: { page: string }) {
   return (
     <div className="stack">
       <div className="row between">
-        <h1>{page === 'users' ? 'Users and Roles' : page === 'cameras' ? 'Cameras' : 'Audit Logs'}</h1>
+        <h1>
+          {t(page === 'users' ? 'Users and Roles' : page === 'cameras' ? 'Cameras' : 'Audit Logs')}
+        </h1>
         {admin && page === 'users' && (
           <button
             className="btn primary"
@@ -210,7 +298,7 @@ export default function Admin({ page }: { page: string }) {
               edit({ id: '', name: '', email: '', role: 'Security Officer', enabled: true })
             }
           >
-            Create user
+            {t('Create user')}
           </button>
         )}
         {admin && page === 'cameras' && (
@@ -218,7 +306,7 @@ export default function Admin({ page }: { page: string }) {
             className="btn primary"
             onClick={() => select({ id: '', name: '', site: '', area: '', state: 'Offline', image: 1 })}
           >
-            Register camera
+            {t('Register camera')}
           </button>
         )}
       </div>
@@ -254,7 +342,7 @@ export default function Admin({ page }: { page: string }) {
               <tr>
                 <th>User</th>
                 <th>Role</th>
-                <th>Status</th>
+                <th>{t('Status')}</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -274,7 +362,7 @@ export default function Admin({ page }: { page: string }) {
                       'Current session'
                     ) : (
                       <button className="btn" onClick={() => edit(u)}>
-                        Edit user
+                        {t('Edit user')}
                       </button>
                     )}
                   </td>
@@ -296,17 +384,29 @@ export default function Admin({ page }: { page: string }) {
               <div>
                 <h2>{c.name}</h2>
                 <small>
-                  {c.site} · {c.area} {c.location} {c.test?' · Controlled test':''}
+                  {c.site} · {c.area} {c.location} {c.test ? ' · Controlled test' : ''}
                 </small>
               </div>
-              {!session.demo&&<div className="stack"><small>{c.resolution||'No frame'} · {c.fps??'—'} sampled fps · {c.inferenceMs??'—'} ms inference<br/>Last changed frame · {c.lastFrame?format(c.lastFrame):'Unavailable'}<br/>{data.zones.filter(z=>z.enabled&&z.camera===c.id).length} enabled zones</small>{c.warning&&<p role="alert">{c.warning}</p>}</div>}
+              {!session.demo && (
+                <div className="stack">
+                  <small>
+                    {c.resolution || 'No frame'} · {c.fps ?? '—'} sampled fps · {c.inferenceMs ?? '—'}{' '}
+                    ms inference
+                    <br />
+                    Last changed frame · {c.lastFrame ? format(c.lastFrame) : 'Unavailable'}
+                    <br />
+                    {data.zones.filter((z) => z.enabled && z.camera === c.id).length} enabled zones
+                  </small>
+                  {c.warning && <p role="alert">{c.warning}</p>}
+                </div>
+              )}
               {admin && (
                 <div className="row">
                   <button className="btn" onClick={() => select(c)}>
-                    Edit
+                    {t('Edit')}
                   </button>
                   <button className="btn" onClick={() => test(c)}>
-                    Test connection
+                    {t('Test connection')}
                   </button>
                   {session.demo && c.state !== 'Maintenance' && (
                     <button

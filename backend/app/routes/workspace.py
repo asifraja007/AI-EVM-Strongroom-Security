@@ -19,6 +19,7 @@ from app.database.schema import (
     zones,
 )
 from app.schemas import Account, Camera, Policy, Zone
+from app.schemas.responses import Channel, Entry, Health, Profile, Snapshot
 from app.services import read
 from app.services.access import audit_access, connection, manage, operate, review
 
@@ -26,17 +27,17 @@ router = APIRouter(prefix="/api", tags=["Workspace"])
 DB = Depends(connection)
 
 
-@router.get("/dashboard/overview")
+@router.get("/dashboard/overview", response_model=Snapshot, response_model_exclude_none=True)
 def dashboard(request: Request, db: Connection = DB, user=Depends(review)):
     return read.overview(db, user, request.app.state.runtime)
 
 
-@router.get("/system/health")
+@router.get("/system/health", response_model=Health, response_model_exclude_none=True)
 def status(request: Request, db: Connection = DB, user=Depends(review)):
     return read.health(db, request.app.state.runtime)
 
 
-@router.get("/audit-logs")
+@router.get("/audit-logs", response_model=list[Entry], response_model_exclude_none=True)
 def logs(db: Connection = DB, user=Depends(audit_access)):
     return read.audit_rows(db, user)
 
@@ -73,7 +74,7 @@ def matrix(db: Connection = DB, user=Depends(review)):
     }
 
 
-@router.get("/users")
+@router.get("/users", response_model=list[Profile], response_model_exclude_none=True)
 def accounts(db: Connection = DB, user=Depends(manage)):
     return read.accounts(db, user)
 
@@ -114,7 +115,7 @@ def edit_account(identity: str, body: Account, db: Connection = DB, user=Depends
     )
 
 
-@router.get("/cameras")
+@router.get("/cameras", response_model=list[Channel], response_model_exclude_none=True)
 def list_cameras(request: Request, db: Connection = DB, user=Depends(review)):
     return read.camera_rows(db, user, request.app.state.runtime)
 
@@ -206,7 +207,7 @@ def frame(
     )
 
 
-@router.get("/zones")
+@router.get("/zones", response_model=list[Zone], response_model_exclude_none=True)
 def list_zones(db: Connection = DB, user=Depends(review)):
     ids = db.execute(read.scoped(read.camera_query, user, rooms.c.site)).scalars().all()
     return read.zone_rows(db, ids)

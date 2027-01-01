@@ -4,6 +4,7 @@ from collections import deque
 
 import cv2 as cv
 
+from .clips import Clips
 from .pipeline import People, Quality, Tracker
 
 
@@ -69,6 +70,13 @@ class Capture(threading.Thread):
             self.halt.wait(min(16, 2 ** (attempts - 1)))
 
     def process(self, cap, detector):
+        clips = Clips(self.source, self.emit)
+        try:
+            return self.decode(cap, detector, clips)
+        finally:
+            clips.close()
+
+    def decode(self, cap, detector, clips):
         quality = Quality(self.options.frozen)
         tracker = Tracker(self.options)
         next_sample = 0.0
@@ -116,9 +124,9 @@ class Capture(threading.Thread):
             self.error = warning
             self.stamp = quality.changed
             self.packet = (full, small, tracks[:24], self.stamp)
+            clips.sample(ms, small)
             for event in alerts:
-                self.emit(
-                    dict(**event, camera_name=self.item["name"], test=self.test),
-                    encode(image, ".webp"),
-                )
+                payload = dict(**event, camera_name=self.item["name"], test=self.test)
+                self.emit(payload, encode(image, ".webp"))
+                clips.trigger(payload)
         return False

@@ -1,5 +1,6 @@
+import { useT } from '../../config/language'
 import { useEffect, useState } from 'react'
-import {Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Badge, Empty, Modal, Select } from '../../components/ui/Controls'
 import { useWorkspace } from '../../hooks/workspace'
@@ -7,6 +8,8 @@ import { dateKey, format } from '../../store/preferences'
 import { isOpen, severities, statuses, type Incident, type Status } from '../../types/domain'
 import { Viewer } from '../media/Evidence'
 export function Simulate() {
+  const t = useT()
+
   const { data, save, session, operator, busy } = useWorkspace()
   const zone = data.zones.find(
     (z) => z.enabled && data.cameras.some((c) => c.id === z.camera && c.state === 'Online'),
@@ -21,12 +24,14 @@ export function Simulate() {
       }
       onClick={() => zone && save({ op: 'simulate', value: zone.id }, 'Simulated breach recorded')}
     >
-      Simulate breach
+      {t('Simulate breach')}
     </button>
   )
 }
 function Detail({ item: i, close }: { item: Incident; close: () => void }) {
-  const { data, busy, save, operator,session } = useWorkspace()
+  const t = useT()
+
+  const { data, busy, save, operator, session } = useWorkspace()
   const [note, set] = useState(''),
     [media, view] = useState('')
   const file = data.evidence.find((e) => e.id === media)
@@ -46,7 +51,7 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
     })
   }
   return (
-    <Modal drawer title={i.id + ' · '+(i.classification||'Perimeter crossing')} close={close}>
+    <Modal drawer title={i.id + ' · ' + (i.classification || 'Perimeter crossing')} close={close}>
       <div className="stack">
         <div className="row">
           <Badge value={i.severity} />
@@ -62,7 +67,7 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
               }
             }}
           >
-            Copy ID
+            {t('Copy ID')}
           </button>
         </div>
         <p>
@@ -70,14 +75,26 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
           <br />
           <small>{format(i.time)}</small>
         </p>
-        {i.classification&&<><p>{i.test?'Controlled test · ':''}{i.site} / {i.cameraName} · {i.zoneId} rev {i.revision}</p><small>Temporary track {i.track} · HOG score {i.score} · Human review required</small>
-          <Link className="link" to={'/dashboard/reports?incident='+i.id}>Incident report →</Link></>}
+        {i.classification && (
+          <>
+            <p>
+              {i.test ? 'Controlled test · ' : ''}
+              {i.site} / {i.cameraName} · {i.zoneId} rev {i.revision}
+            </p>
+            <small>
+              Temporary track {i.track} · HOG score {i.score} · Human review required
+            </small>
+            <Link className="link" to={'/dashboard/reports?incident=' + i.id}>
+              {t('Incident report →')}
+            </Link>
+          </>
+        )}
         <div className="row">
           {data.evidence
             .filter((e) => e.incident === i.id)
             .map((e) => (
               <button className="btn" key={e.id} onClick={() => view(e.id)}>
-                Preview {e.type.toLowerCase()}
+                {t('Preview')} {e.type.toLowerCase()}
               </button>
             ))}
         </div>
@@ -85,7 +102,7 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
         {operator && isOpen(i) ? (
           <fieldset disabled={busy} className="stack">
             <label className="field">
-              Assigned officer
+              {t('Assigned officer')}
               <select
                 value={i.assignee || ''}
                 onChange={(e) => {
@@ -93,9 +110,9 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
                   void update(assignee ? 'Assigned to ' + assignee : 'Unassigned', { assignee })
                 }}
               >
-                <option value="">Unassigned</option>
+                <option value="">{t('Unassigned')}</option>
                 {data.users
-                  .filter((u) => u.enabled && u.role !== 'Auditor' && (!u.site || u.site===i.site))
+                  .filter((u) => u.enabled && u.role !== 'Auditor' && (!u.site || u.site === i.site))
                   .map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.name}
@@ -104,7 +121,7 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
               </select>
             </label>
             <label className="field">
-              Investigation notes
+              {t('Investigation notes')}
               <textarea maxLength={1000} value={note} onChange={(e) => set(e.target.value)} />
             </label>
             <button
@@ -114,32 +131,46 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
                 if (await update(note.trim())) set('')
               }}
             >
-              Add note
+              {t('Add note')}
             </button>
             <div className="row">
               {i.status === 'New' && (
                 <button className="btn primary" onClick={() => status('Acknowledged')}>
-                  Acknowledge
+                  {t('Acknowledge')}
                 </button>
               )}
               {i.status !== 'Investigating' && (
                 <button className="btn" onClick={() => status('Investigating')}>
-                  Investigate
+                  {t('Investigate')}
                 </button>
               )}
-              <button className="btn" disabled={!session.demo&&i.status==='New'} onClick={() => status('Resolved')}>
-                Resolve
+              <button
+                className="btn"
+                disabled={!session.demo && i.status === 'New'}
+                onClick={() => status('Resolved')}
+              >
+                {t('Resolve')}
               </button>
-              <button className="btn" disabled={!session.demo&&i.status==='New'} onClick={() => status('False Positive')}>
-                False positive
+              <button
+                className="btn"
+                disabled={!session.demo && i.status === 'New'}
+                onClick={() => status('False Positive')}
+              >
+                {t('False positive')}
               </button>
             </div>
           </fieldset>
         ) : (
-          <p>Assigned to {data.users.find((u) => u.id === i.assignee)?.name || 'no officer'}</p>
+          <p>
+            {t('Assigned to')} {data.users.find((u) => u.id === i.assignee)?.name || 'no officer'}
+          </p>
         )}
-        {i.ack&&<small>Acknowledged {format(i.ack)} {i.resolved&&" · Closed "+format(i.resolved)}</small>}
-        <h3>Incident history</h3>
+        {i.ack && (
+          <small>
+            {t('Acknowledged')} {format(i.ack)} {i.resolved && ' · Closed ' + format(i.resolved)}
+          </small>
+        )}
+        <h3>{t('Incident history')}</h3>
         {i.history
           .slice()
           .reverse()
@@ -156,6 +187,8 @@ function Detail({ item: i, close }: { item: Incident; close: () => void }) {
   )
 }
 export default function Incidents() {
+  const t = useT()
+
   const { data } = useWorkspace()
   const [params, setParams] = useSearchParams()
   const [q, search] = useState(''),
@@ -193,13 +226,13 @@ export default function Incidents() {
   return (
     <div className="stack">
       <div className="row between">
-        <h1>Incidents</h1>
+        <h1>{t('Incidents')}</h1>
         <Simulate />
       </div>
       <div className="row" onChange={() => go(0)}>
         <input
-          placeholder="Search incidents"
-          aria-label="Search incidents"
+          placeholder={t('Search incidents')}
+          aria-label={t('Search incidents')}
           value={q}
           onChange={(e) => search(e.target.value)}
         />
@@ -225,7 +258,7 @@ export default function Incidents() {
             <tr>
               {['Incident', 'Detected', 'Camera', 'Zone', 'Severity', 'Status', 'Assigned to'].map(
                 (x) => (
-                  <th key={x}>{x}</th>
+                  <th key={x}>{t(x)}</th>
                 ),
               )}
             </tr>
@@ -258,11 +291,11 @@ export default function Incidents() {
         <span>{results.length} incidents</span>
         <div className="row">
           <button className="btn" disabled={!current} onClick={() => go(current - 1)}>
-            Previous
+            {t('Previous')}
           </button>
           {current + 1} / {max + 1}
           <button className="btn" disabled={current >= max} onClick={() => go(current + 1)}>
-            Next
+            {t('Next')}
           </button>
         </div>
       </div>

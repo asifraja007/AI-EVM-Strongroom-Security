@@ -1,3 +1,5 @@
+> **Historical frontend baseline.** This document records the initial client and proposal. The [2.0 contract](../../docs/API_CONTRACT.md) and [delivery report](../../docs/DELIVERY_REPORT.md) supersede its service status and verification notes.
+
 # MATKAVACH frontend contract proposal
 
 MD0902 · No implemented backend contract was present during inspection. Agree on these shapes with the FastAPI team before deployment. The TypeScript source of truth for fields is [domain.ts](../src/types/domain.ts). All timestamps are Unix milliseconds in UTC. IDs are opaque URL-safe strings. Lists in the workspace response are already scoped to the authenticated user. Incident and audit arrays are newest first, incident histories oldest first.

@@ -9,7 +9,11 @@ export class ServiceError extends Error {
           ? 'Access denied.'
           : status === 409
             ? 'Record changed. Refresh and try again.'
-            : status===422?'Invalid fields. Check your input.':status===429?'Too many attempts. Please wait.': 'Service unavailable. Check your connection and try again.',
+            : status === 422
+              ? 'Invalid fields. Check your input.'
+              : status === 429
+                ? 'Too many attempts. Please wait.'
+                : 'Service unavailable. Check your connection and try again.',
     )
   }
 }

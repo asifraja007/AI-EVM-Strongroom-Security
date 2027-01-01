@@ -1,3 +1,4 @@
+import { useT } from '../../../config/language'
 import { ArrowRight, Cctv, Cpu, Database, Monitor, Plus } from 'lucide-react'
 import { brand } from '../../../config/brand'
 import { DemoLink } from '../Landing'
@@ -37,11 +38,13 @@ const faq = [
   ],
 ]
 export function Details() {
+  const t = useT()
+
   return (
     <>
       <section className="section" id="architecture">
-        <div className="eyebrow">System architecture</div>
-        <h2>From camera to console.</h2>
+        <div className="eyebrow">{t('System architecture')}</div>
+        <h2>{t('From camera to console.')}</h2>
         <p className="section-intro">
           A perimeter crossing moves through four stages before an officer records a decision.
         </p>
@@ -71,16 +74,15 @@ export function Details() {
             <div className="eyebrow">Core capabilities</div>
             <h3>What you can explore</h3>
             <p>
-              Demo features use simulated data. Live detection and enforcement require connected
-              services.
+              Demo features use simulated data. Live monitoring and review require connected services.
             </p>
           </div>
           <ul>
             {features.map((f, i) => (
               <li key={f}>
-                {f}
+                {t(f)}
                 <span className="micro">
-                  {i === 6 ? 'Planned' : [1, 9].includes(i) ? 'Implemented' : 'Demo'}
+                  {i === 6 ? 'Local queue' : [1, 9].includes(i) ? 'Implemented' : 'Demo'}
                 </span>
               </li>
             ))}
@@ -109,14 +111,14 @@ export function Details() {
       <section className="section showcase" id="dashboard">
         <div className="eyebrow">06 / Dashboard preview</div>
         <h2>
-          One Command Center.
+          {t('One Command Center.')}
           <br />
-          Complete Operational Visibility.
+          {t('Complete Operational Visibility.')}
         </h2>
         <DemoLink />
         <div className="preview">
           <div className="row between">
-            <strong>Live monitoring</strong>
+            <strong>{t('Live monitoring')}</strong>
             <span className="micro">Simulated feeds</span>
           </div>
           <div>
@@ -171,12 +173,14 @@ export function Details() {
   )
 }
 export function Closing() {
+  const t = useT()
+
   return (
     <section className="section closing" id="explore">
       <div className="vault-poster" />
       <div className="eyebrow">07 / {brand.name}</div>
-      <h2>Every Vote Deserves Protection.</h2>
-      <p>{brand.tagline}</p>
+      <h2>{t('Every Vote Deserves Protection.')}</h2>
+      <p>{t(brand.tagline)}</p>
       <DemoLink closing />
     </section>
   )

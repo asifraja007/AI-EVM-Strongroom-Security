@@ -1,3 +1,4 @@
+import { useT, Language } from '../../config/language'
 import { lazy, Suspense, useEffect, useRef, useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { startDemo } from '../../services/adapters/session'
@@ -45,11 +46,13 @@ const copy = [
   ],
 ]
 export function DemoLink({ closing = false }: { closing?: boolean } = {}) {
+  const t = useT()
+
   const client = useQueryClient()
   if (!demoAllowed)
     return (
       <Link className="btn demo-link" to="/login">
-        Sign In
+        {t('Sign In')}
       </Link>
     )
   return (
@@ -62,11 +65,13 @@ export function DemoLink({ closing = false }: { closing?: boolean } = {}) {
       }}
     >
       <Play size={17} fill="currentColor" />
-      {closing ? 'Experience ' + brand.name : 'Launch Demo'}
+      {closing ? 'Experience ' + brand.name : t('Launch Demo')}
     </Link>
   )
 }
 export default function Landing() {
+  const t = useT()
+
   const reduced = useReducedMotion()
   const [menu, setMenu] = useState(false),
     [active, setActive] = useState('Overview'),
@@ -177,13 +182,14 @@ export default function Landing() {
                 go(name.toLowerCase())
               }}
             >
-              {name}
+              {t(name)}
             </a>
           ))}
         </nav>
         <div className="row">
+          <Language />
           <Link className="btn sign-in" to="/login">
-            Sign In <ArrowUpRight size={17} />
+            {t('Sign In')} <ArrowUpRight size={17} />
           </Link>
           <button
             className="mobile-menu"
@@ -251,8 +257,8 @@ export default function Landing() {
                     transform: reduced ? undefined : 'translateY(' + progress * -65 + 'px)',
                   }}
                 >
-                  <div className="eyebrow">AI-Powered Election Security</div>
-                  <h1 aria-label="Guarding the Vote. Protecting Democracy.">
+                  <div className="eyebrow">{t('AI-Powered Election Security')}</div>
+                  <h1 aria-label={t('Guarding the Vote. Protecting Democracy.')}>
                     {['Guarding the', 'Vote.', 'Protecting', 'Democracy.'].map((s, i) => (
                       <span key={s}>
                         <motion.span
@@ -260,12 +266,12 @@ export default function Landing() {
                           animate={{ y: 0, opacity: 1 }}
                           transition={{ duration: 0.72, delay: i * 0.09, ease: [0.18, 0.8, 0.25, 1] }}
                         >
-                          {s}
+                          {t(s)}
                         </motion.span>
                       </span>
                     ))}
                   </h1>
-                  <p>{brand.description}</p>
+                  <p>{t(brand.description)}</p>
                   <div className="row hero-buttons">
                     <button
                       className="btn primary"
@@ -283,7 +289,7 @@ export default function Landing() {
                       onPointerLeave={(e) => (e.currentTarget.style.transform = '')}
                       onClick={() => go('edge')}
                     >
-                      Explore Technology <ArrowRight size={19} />
+                      {t('Explore Technology')} <ArrowRight size={19} />
                     </button>
                     <DemoLink />
                   </div>
@@ -293,11 +299,11 @@ export default function Landing() {
             {scene >= 1 && scene <= 3 && (
               <div className="chapter" key={scene}>
                 <div className="eyebrow">{copy[scene - 1][0]}</div>
-                <h2>{copy[scene - 1][1]}</h2>
+                <h2>{t(copy[scene - 1][1])}</h2>
                 {scene === 1 ? (
                   <>
                     <section aria-label="Project mission">
-                      <p>{copy[0][2]}</p>
+                      <p>{t(copy[0][2])}</p>
                     </section>
                     <section aria-label="Strongroom security challenges">
                       <p>
@@ -308,11 +314,11 @@ export default function Landing() {
                     <div className="chapter-tag micro">Camera 01 · Edge AI processing</div>
                   </>
                 ) : (
-                  <p>{copy[scene - 1][2]}</p>
+                  <p>{t(copy[scene - 1][2])}</p>
                 )}
                 {scene === 2 && (
                   <button className="btn" onClick={() => go('breach')}>
-                    Simulate crossing <ArrowRight size={16} />
+                    {t('Simulate crossing')} <ArrowRight size={16} />
                   </button>
                 )}
               </div>
@@ -390,7 +396,7 @@ export default function Landing() {
           </Link>
         ) : (
           <label>
-            Scene quality{' '}
+            {t('Scene quality')}{' '}
             <select value={quality} onChange={(e) => setQuality(e.target.value as Quality)}>
               {['High', 'Medium', 'Low'].map((x) => (
                 <option key={x}>{x}</option>

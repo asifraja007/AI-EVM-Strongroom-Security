@@ -5,7 +5,7 @@ export function shift(date: string, n: number) {
 }
 export function windowData(data: Data, from: string, to: string) {
   const within = ({ time }: { time: number }) => {
-    if(!Number.isFinite(new Date(time).getTime())) return false
+    if (!Number.isFinite(new Date(time).getTime())) return false
     const d = dateKey(time)
     return d >= from && d <= to
   }
@@ -24,7 +24,12 @@ function meanMinutes(items: Incident[], field: Milestone) {
     count = 0
   for (const incident of items) {
     const end = incident[field]
-    if (end !== undefined && Number.isFinite(end) && Number.isFinite(incident.time) && end >= incident.time) {
+    if (
+      end !== undefined &&
+      Number.isFinite(end) &&
+      Number.isFinite(incident.time) &&
+      end >= incident.time
+    ) {
       total += end - incident.time
       count++
     }
@@ -36,7 +41,7 @@ function meanMinutes(items: Incident[], field: Milestone) {
 export function dailyDurations(items: Incident[], field: Milestone, timezone: string) {
   const dates = new Map<string, Incident[]>()
   for (const incident of items) {
-    if(!Number.isFinite(new Date(incident.time).getTime())) continue
+    if (!Number.isFinite(new Date(incident.time).getTime())) continue
     const key = dateKey(incident.time, timezone)
     if (!dates.has(key)) dates.set(key, [])
     dates.get(key)!.push(incident)
@@ -69,4 +74,17 @@ export function csv(rows: (string | number)[][]) {
         .join(','),
     )
     .join('\r\n')
+}
+
+// Find the first millisecond of an operator day, including DST transitions.
+export function dayStart(day: string, timezone: string) {
+  const formatter = new Intl.DateTimeFormat('sv-SE', { timeZone: timezone })
+  let lo = Date.parse(day) - 86400000,
+    hi = lo + 172800000
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    if (formatter.format(mid) < day) lo = mid + 1
+    else hi = mid
+  }
+  return lo
 }

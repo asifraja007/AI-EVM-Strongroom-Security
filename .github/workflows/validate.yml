@@ -1,0 +1,46 @@
+name: Application checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install isolated dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements-dev.txt
+          npm --prefix frontend ci
+          cd frontend
+          npx playwright install --with-deps chromium
+      - name: Python and database
+        run: |
+          .venv/bin/ruff check backend ai-engine
+          .venv/bin/mypy backend/app ai-engine/vision
+          .venv/bin/alembic upgrade head
+          .venv/bin/alembic check
+          .venv/bin/python -m pytest -q
+      - name: Frontend and controlled browser exercise
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run test
+          npm run build
+          npm run test:e2e
+          ./node_modules/.bin/playwright test -c playwright.stack.config.ts
+      - name: Validate Compose overlays
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          docker compose -f compose.yaml -f compose.dev.yaml config --quiet
+          MAT_ORIGINS=https://console.example.invalid docker compose -f compose.yaml -f compose.production.yaml config --quiet

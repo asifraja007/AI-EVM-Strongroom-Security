@@ -72,7 +72,11 @@ def create_app(config: Settings | None = None):
                 or request.headers.get("X-Matkavach") != "1"
             ):
                 return JSONResponse({"detail": "Invalid request origin"}, 403)
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            logging.error(json.dumps({"event": "request_failed", "class": type(exc).__name__}))
+            response = JSONResponse({"detail": "Request failed"}, 500)
         response.headers.update(
             {
                 "Cache-Control": "private, no-store",
@@ -81,7 +85,7 @@ def create_app(config: Settings | None = None):
             }
         )
         if request.method not in ("GET", "OPTIONS"):
-            logging.info(
+            logging.getLogger("uvicorn.error").info(
                 json.dumps(
                     dict(event="request", method=request.method, status=response.status_code)
                 )

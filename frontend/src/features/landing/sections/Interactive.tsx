@@ -1,3 +1,4 @@
+import { useT } from '../../../config/language'
 import { RotateCcw, Boxes } from 'lucide-react'
 import './interactive.css'
 const parts = [
@@ -18,10 +19,12 @@ export function Explainer({
   spread,
   toggle,
 }: Props & { reset: () => void; highlight: (n: number) => void; toggle: () => void }) {
+  const t = useT()
+
   return (
     <div className="explainer">
       <div className="eyebrow">05 / Conceptual model</div>
-      <h2>Engineered for Vigilance.</h2>
+      <h2>{t('Engineered for Vigilance.')}</h2>
       <div className="parts">
         {parts.map(([name], i) => (
           <button
@@ -32,7 +35,7 @@ export function Explainer({
             onClick={() => focus(i)}
           >
             <span>0{i + 1}</span>
-            {name}
+            {t(name)}
           </button>
         ))}
       </div>
@@ -42,11 +45,11 @@ export function Explainer({
       <div className="row">
         <button className="btn" onClick={toggle}>
           <Boxes size={16} />
-          {spread > 0.5 ? 'Assemble' : 'Disassemble'}
+          {t(spread > 0.5 ? 'Assemble' : 'Disassemble')}
         </button>
         <button className="btn" onClick={reset}>
           <RotateCcw size={15} />
-          Reset view
+          {t('Reset view')}
         </button>
       </div>
     </div>

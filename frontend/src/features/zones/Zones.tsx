@@ -1,15 +1,19 @@
+import { useT } from '../../config/language'
 import { useCallback, useEffect, useState, useRef } from 'react'
 import { useBlocker, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useWorkspace } from '../../hooks/workspace'
 import { severities, type Point, type Zone } from '../../types/domain'
 import { Empty, Select } from '../../components/ui/Controls'
-import { normalized, valid } from './polygon'
+import { Frames } from '../monitoring/Frames'
+import { normalized, validBoundary, testPath } from './polygon'
 import { frame } from '../monitoring/Player'
 function blank(camera: string): Zone {
   return { id: '', camera, name: '', points: [], severity: 'High', enabled: true }
 }
 export default function Zones() {
+  const t = useT()
+
   const { data, operator, session, save, busy } = useWorkspace()
   const [params] = useSearchParams()
   const [base, setBase] = useState(
@@ -21,6 +25,7 @@ export default function Zones() {
     [draft, set] = useState(base)
   const [history, record] = useState<Point[][]>([]),
     [future, redo] = useState<Point[][]>([]),
+    [path, walk] = useState<Point[]>([]),
     [preview, toggle] = useState(false)
   const drag = useRef<{ index: number; points: Point[] } | null>(null)
   const dirty = JSON.stringify(base) !== JSON.stringify(draft)
@@ -41,6 +46,8 @@ export default function Zones() {
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
   const c = data.cameras.find((c) => c.id === draft.camera)
+  const line = draft.kind === 'Line',
+    Shape = line ? 'polyline' : 'polygon'
   const editing = operator && !preview,
     points = draft.points
   const resetDraft = useCallback((zone: Zone) => {
@@ -68,12 +75,26 @@ export default function Zones() {
     return points.map((old, j) => (i === j ? p : old))
   }
   async function commit() {
-    if (!valid(points) || !draft.name.trim())
+    if (!!draft.start !== !!draft.end || (draft.start && draft.start === draft.end))
+      return toast.error('Provide two distinct UTC times or clear both.')
+    if (
+      (draft.tolerance ?? 0) < 0 ||
+      (draft.tolerance ?? 0) > 0.1 ||
+      (draft.dwell ?? 0) < 0 ||
+      (draft.dwell ?? 0) > 86400 ||
+      !Number.isInteger(draft.dwell ?? 0)
+    )
+      return toast.error('Check tolerance and dwell time.')
+    if (!validBoundary(points, draft.kind) || !draft.name.trim())
       return toast.error(
-        'Name the zone and draw a non-intersecting polygon with at least three points.',
+        line
+          ? 'Name the zone and draw a line between two distinct points.'
+          : 'Name the zone and draw a non-intersecting polygon with at least three points.',
       )
+    if (!session.demo && !confirm('Save this perimeter revision for monitoring?')) return
     const value = { ...draft, id: draft.id || 'Z-' + Date.now(), name: draft.name.trim() }
-    if (await save({ op: 'zone', create: !draft.id, value }, 'Zone saved')) resetDraft(value)
+    if (await save({ op: 'zone', create: !draft.id, value }, 'Zone saved'))
+      resetDraft(session.demo ? value : { ...value, revision: (draft.revision ?? 0) + 1 })
   }
   function position(e: React.PointerEvent<SVGSVGElement>) {
     const r = e.currentTarget.getBoundingClientRect()
@@ -82,10 +103,10 @@ export default function Zones() {
   if (!data.cameras.length) return <Empty>No cameras configured.</Empty>
   return (
     <div className="stack">
-      <h1>Perimeter Zones</h1>
+      <h1>{t('Perimeter Zones')}</h1>
       <div className="row">
         <select
-          aria-label="Camera"
+          aria-label={t('Camera')}
           value={c?.id || ''}
           onChange={(e) =>
             load(data.zones.find((z) => z.camera === e.target.value) || blank(e.target.value))
@@ -111,7 +132,7 @@ export default function Zones() {
           ))}
         {operator && c && (
           <button className="btn" onClick={() => load(blank(c.id))}>
-            New zone
+            {t('New zone')}
           </button>
         )}
       </div>
@@ -119,12 +140,17 @@ export default function Zones() {
         <div className="split">
           <section className="panel stack content-start">
             <div className="row between">
-              <h2>{preview ? 'Preview' : 'Restricted boundary'}</h2>
+              <h2>{t(preview ? 'Preview' : 'Restricted boundary')}</h2>
               {dirty && <span className="micro">Unsaved</span>}
             </div>
-            <div className="boundary">
+            <div
+              className="boundary"
+              style={c.resolution ? { aspectRatio: c.resolution.replace('x', ' / ') } : undefined}
+            >
               {session.demo ? (
                 <img src={frame(c)} alt={c.name} />
+              ) : c.transport === 'frames' && c.stream ? (
+                <Frames key={c.id} camera={c} full />
               ) : c.stream ? (
                 <video src={c.stream} muted playsInline autoPlay />
               ) : (
@@ -132,9 +158,15 @@ export default function Zones() {
               )}
               <svg
                 viewBox="0 0 800 450"
+                preserveAspectRatio="none"
                 aria-label="Zone drawing area"
                 onPointerDown={(e) => {
-                  if (editing && e.target === e.currentTarget) change([...points, position(e)])
+                  if (preview) {
+                    walk(path.length === 2 ? [position(e)] : [...path, position(e)])
+                    return
+                  }
+                  if (editing && e.target === e.currentTarget && points.length < (line ? 2 : 64))
+                    change([...points, position(e)])
                 }}
                 onPointerMove={(e) => {
                   if (drag.current) set({ ...draft, points: move(drag.current.index, position(e)) })
@@ -147,7 +179,19 @@ export default function Zones() {
                   }
                 }}
               >
-                <polygon
+                {preview && path.map(([x, y], i) => <circle key={i} cx={x * 800} cy={y * 450} r={8} />)}
+                {preview && path.length === 2 && (
+                  <line
+                    x1={path[0][0] * 800}
+                    x2={path[1][0] * 800}
+                    y1={path[0][1] * 450}
+                    y2={path[1][1] * 450}
+                    stroke="white"
+                    strokeDasharray="8 6"
+                    strokeWidth={3}
+                  />
+                )}
+                <Shape
                   pointerEvents="none"
                   points={points.map(([x, y]) => x * 800 + ',' + y * 450).join(' ')}
                 />
@@ -191,10 +235,16 @@ export default function Zones() {
                 ? 'Click to add points. Drag or use arrow keys to adjust. Delete removes a focused point.'
                 : 'Preview only'}
             </p>
+            {preview && (
+              <p role="status">
+                Geometry test only · No incidents · {testPath(points, path, draft.kind)}
+              </p>
+            )}
             {editing && (
               <div className="row">
                 <button
                   className="btn"
+                  disabled={points.length >= (line ? 2 : 64)}
                   onClick={() =>
                     change([
                       ...points,
@@ -207,7 +257,7 @@ export default function Zones() {
                     ])
                   }
                 >
-                  Add point
+                  {t('Add point')}
                 </button>
                 <button
                   className="btn"
@@ -218,7 +268,7 @@ export default function Zones() {
                     redo([points, ...future])
                   }}
                 >
-                  Undo
+                  {t('Undo')}
                 </button>
                 <button
                   className="btn"
@@ -229,10 +279,20 @@ export default function Zones() {
                     redo(future.slice(1))
                   }}
                 >
-                  Redo
+                  {t('Redo')}
+                </button>
+                <button
+                  className="btn"
+                  disabled={!points.length}
+                  onClick={() => change(points.slice(0, -1))}
+                >
+                  {t('Remove last')}
+                </button>
+                <button className="btn" onClick={() => resetDraft(base)}>
+                  {t('Reset')}
                 </button>
                 <button className="btn" onClick={() => change([])}>
-                  Clear
+                  {t('Clear')}
                 </button>
               </div>
             )}
@@ -240,15 +300,44 @@ export default function Zones() {
           <div className="panel stack content-start">
             <fieldset disabled={!editing || busy} className="stack">
               <label className="field">
-                Zone name
+                {t('Zone name')}
                 <input
                   value={draft.name}
                   maxLength={70}
                   onChange={(e) => set({ ...draft, name: e.target.value })}
                 />
               </label>
+              <div className="row">
+                <label className="field">
+                  {t('Shape')}
+                  <Select
+                    label="Shape"
+                    items={['Polygon', 'Line']}
+                    value={draft.kind || 'Polygon'}
+                    set={(v) => {
+                      if (!points.length || confirm('Clear points to change shape?')) {
+                        set({ ...draft, kind: v as Zone['kind'], points: [], dwell: 0 })
+                        record([])
+                        redo([])
+                      }
+                    }}
+                  />
+                </label>
+                <label className="field">
+                  {t('Direction')}
+                  <Select
+                    label="Direction"
+                    items={['Both', 'Entry', 'Exit']}
+                    value={draft.direction || 'Both'}
+                    set={(v) => set({ ...draft, direction: v as Zone['direction'] })}
+                  />
+                </label>
+              </div>
+              {line && (
+                <small>Entry crosses to the right of the directed line from vertex 1 to 2.</small>
+              )}
               <label className="field">
-                Severity
+                {t('Severity')}
                 <Select
                   label="Severity"
                   value={draft.severity}
@@ -262,21 +351,84 @@ export default function Zones() {
                   checked={draft.enabled}
                   onChange={() => set({ ...draft, enabled: !draft.enabled })}
                 />
-                Enabled
+                {t('Enabled')}
               </label>
+              <details>
+                <summary>
+                  {t('Monitoring rules')} {draft.revision ? '· Revision ' + draft.revision : ''}
+                </summary>
+                <div className="stack">
+                  <label className="field">
+                    Boundary tolerance (0–0.1)
+                    <input
+                      type="number"
+                      step=".001"
+                      min={0}
+                      max={0.1}
+                      value={draft.tolerance ?? 0.005}
+                      onChange={(e) => set({ ...draft, tolerance: Number(e.target.value) })}
+                    />
+                  </label>
+                  {!line && (
+                    <label className="field">
+                      Dwell seconds (0 disables)
+                      <input
+                        type="number"
+                        min={0}
+                        max={86400}
+                        value={draft.dwell ?? 0}
+                        onChange={(e) => set({ ...draft, dwell: Number(e.target.value) })}
+                      />
+                    </label>
+                  )}
+                  {(['start', 'end'] as const).map((k) => (
+                    <label className="field" key={k}>
+                      Daily {k} · UTC
+                      <input
+                        type="time"
+                        value={draft[k] || ''}
+                        onChange={(e) => set({ ...draft, [k]: e.target.value || undefined })}
+                      />
+                    </label>
+                  ))}
+                  <small>Both times blank means continuous monitoring.</small>
+                </div>
+              </details>
             </fieldset>
             {operator && (
               <>
-                <button className="btn" onClick={() => toggle(!preview)}>
-                  {preview ? 'Edit boundary' : 'Preview'}
+                <button
+                  className="btn"
+                  onClick={() => {
+                    walk([])
+                    toggle(!preview)
+                  }}
+                >
+                  {t(preview ? 'Edit boundary' : 'Preview')}
                 </button>
                 <button
                   className="btn primary"
                   disabled={busy || !dirty || (!session.demo && !c.stream)}
                   onClick={commit}
                 >
-                  Save configuration
+                  {t('Save configuration')}
                 </button>
+                {draft.id && (
+                  <button
+                    className="btn"
+                    onClick={() =>
+                      set({
+                        ...draft,
+                        id: '',
+                        revision: undefined,
+                        name: draft.name.slice(0, 60) + ' copy',
+                        enabled: false,
+                      })
+                    }
+                  >
+                    {t('Duplicate zone')}
+                  </button>
+                )}
                 {draft.id && (
                   <button
                     className="btn destructive"
@@ -289,7 +441,7 @@ export default function Zones() {
                         resetDraft(blank(c.id))
                     }}
                   >
-                    Delete zone
+                    {t('Delete zone')}
                   </button>
                 )}
               </>

@@ -14,6 +14,7 @@ from sqlalchemy import Connection, delete, select, update
 from app.database import log, now
 from app.database.schema import resets, sessions, users
 from app.schemas import Email, Login, Reset
+from app.schemas.responses import Session
 from app.services.access import COOKIE, connection, digest, hasher, profile, review, verify
 
 router = APIRouter(prefix="/api/auth", tags=["Sessions"])
@@ -39,7 +40,12 @@ def throttle(request: Request):
         q.append(t)
 
 
-@router.post("/login", dependencies=[Depends(throttle)])
+@router.post(
+    "/login",
+    response_model=Session,
+    response_model_exclude_none=True,
+    dependencies=[Depends(throttle)],
+)
 def login(body: Login, request: Request, response: Response, db: Connection = Depends(connection)):
     account = db.execute(select(users).where(users.c.email == body.email)).mappings().first()
     if not verify(db, account, body.password, body.otp) or not account:
@@ -72,7 +78,7 @@ def login(body: Login, request: Request, response: Response, db: Connection = De
     return {"user": profile(account), "expires": expires}
 
 
-@router.get("/me")
+@router.get("/me", response_model=Session, response_model_exclude_none=True)
 def me(user=Depends(review)):
     return {"user": profile(user), "expires": user["expires"]}
 
@@ -120,7 +126,7 @@ def send_link(email, link):
 def forgot(
     body: Email, request: Request, tasks: BackgroundTasks, db: Connection = Depends(connection)
 ):
-    if not os.getenv("SMTP_HOST"):
+    if not os.getenv("SMTP_HOST") or not os.getenv("SMTP_FROM"):
         raise HTTPException(503, "Email delivery unavailable")
     account = (
         db.execute(select(users).where(users.c.email == body.email, users.c.enabled.is_(True)))

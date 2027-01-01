@@ -35,6 +35,15 @@ class Settings:
                 "stream",
             ):
                 raise ValueError("Invalid source definition")
+            if any(
+                type(value.get(key, 0)) is not int or not 0 <= value.get(key, 0) <= 10
+                for key in ("pre", "post")
+            ):
+                raise ValueError("Clip windows must be zero to ten seconds")
+            if value.get("preserveOriginal") and (
+                value["kind"] != "file" or not value["input"].endswith(".webm")
+            ):
+                raise ValueError("Original preservation supports approved WebM files only")
             if self.production and value["kind"] == "file":
                 raise ValueError("Test recordings disabled in production")
             if value["kind"] == "usb" and type(value["input"]) is not int:

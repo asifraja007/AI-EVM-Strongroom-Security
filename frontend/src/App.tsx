@@ -6,6 +6,7 @@ const Landing = lazy(() => import('./features/landing/Landing'))
 const Auth = lazy(() => import('./features/auth/Auth'))
 const Shell = lazy(() => import('./layouts/Shell'))
 const Overview = lazy(() => import('./features/dashboard/Overview'))
+const Plan = lazy(() => import('./features/monitoring/Plan'))
 const Live = lazy(() => import('./features/monitoring/Live'))
 const Zones = lazy(() => import('./features/zones/Zones'))
 const Incidents = lazy(() => import('./features/incidents/Incidents'))
@@ -36,6 +37,8 @@ const router = createBrowserRouter([
         element: <Shell />,
         children: [
           { index: true, element: <Overview /> },
+          { path: 'command', element: <Live command /> },
+          { path: 'plan', element: <Plan /> },
           { path: 'live', element: <Live /> },
           { path: 'zones', element: <Zones /> },
           { path: 'incidents', element: <Incidents /> },

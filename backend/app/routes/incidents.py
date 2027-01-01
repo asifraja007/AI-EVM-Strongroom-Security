@@ -6,6 +6,7 @@ from sqlalchemy import Connection, select, update
 from app.database import log, now, one
 from app.database.schema import events, evidence, history, incidents, media, rooms, users, zones
 from app.schemas import Severity, Status, Update
+from app.schemas.responses import Evidence, Incident
 from app.services import read
 from app.services.access import authorize, connection, operate, review
 
@@ -13,7 +14,7 @@ router = APIRouter(prefix="/api", tags=["Investigation"])
 DB = Depends(connection)
 
 
-@router.get("/incidents")
+@router.get("/incidents", response_model=list[Incident], response_model_exclude_none=True)
 def listing(
     db: Connection = DB,
     user=Depends(review),
@@ -43,7 +44,7 @@ def listing(
     )
 
 
-@router.get("/incidents/{identity}")
+@router.get("/incidents/{identity}", response_model=Incident, response_model_exclude_none=True)
 def show(identity: str, db: Connection = DB, user=Depends(review)):
     read.incident(db, user, identity)
     return read.incident_rows(db, user, read.incident_query.where(incidents.c.id == identity))[0]
@@ -114,7 +115,7 @@ def change(identity: str, body: Update, db: Connection = DB, user=Depends(operat
     )
 
 
-@router.get("/evidence")
+@router.get("/evidence", response_model=list[Evidence], response_model_exclude_none=True)
 def files(db: Connection = DB, user=Depends(review)):
     return read.evidence_rows(db, user)
 

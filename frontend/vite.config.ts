@@ -30,10 +30,14 @@ const identity: Plugin = {
     this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: manifest })
   },
 }
-const proxy = { '/api': 'http://127.0.0.1:8000', '/ws': {target:'ws://127.0.0.1:8000',ws:true} }
+const port = process.env.MAT_TEST_PORT || '8000'
+const proxy = {
+  '/api': 'http://127.0.0.1:' + port,
+  '/ws': { target: 'ws://127.0.0.1:' + port, ws: true },
+}
 export default defineConfig({
-  server:{proxy},
-  preview:{proxy},
+  server: { proxy },
+  preview: { proxy },
   plugins: [identity, react(), tailwindcss()],
   optimizeDeps: {
     entries: ['src/main.tsx', 'src/**/*.tsx'],

@@ -112,6 +112,36 @@ def table(db, user, f, rows):
                 if h["author"]
             ],
         ]
+    if f.kind in ("Perimeter activity", "Daily monitoring", "Weekly incidents", "Monthly security"):
+        groups: dict[str, Counter[str]] = {}
+        for row in rows:
+            dt = datetime.fromtimestamp(row["time"] / 1000, UTC)
+            name = {
+                "Daily monitoring": dt.strftime("%Y-%m-%d"),
+                "Weekly incidents": dt.strftime("%G-W%V"),
+                "Monthly security": dt.strftime("%Y-%m"),
+                "Perimeter activity": row["zoneId"] + " · " + row["zone"],
+            }[f.kind]
+            counts = groups.setdefault(name, Counter())
+            counts["total"] += 1
+            counts["critical"] += int(row["severity"] == "Critical")
+            counts["open"] += int(not row["resolved"])
+            counts["false"] += int(row["status"] == "False Positive")
+            counts["test"] += int(row["test"])
+        return [
+            [
+                "Zone" if f.kind == "Perimeter activity" else "Period UTC",
+                "Incidents",
+                "Critical",
+                "Open",
+                "False positives",
+                "Test records",
+            ],
+            *[
+                [name, c["total"], c["critical"], c["open"], c["false"], c["test"]]
+                for name, c in groups.items()
+            ],
+        ]
     included = {r["id"] for r in rows}
     files = [e for e in read.evidence_rows(db, user) if e["incident"] in included]
     if f.kind == "Evidence inventory":
@@ -176,6 +206,10 @@ def export(f: Export, db: Connection = Depends(connection), user=Depends(review)
         authorize(user, f.site)
     stamp = now()
     identity = uid("R")
+    if f.kind in ("Audit log", "Camera health") and (
+        f.status or f.severity or f.zone or f.incident or (f.kind == "Audit log" and f.camera)
+    ):
+        raise HTTPException(422, "Clear incident filters before exporting this report")
     rows = filtered(db, user, f)
     data = table(db, user, f, rows)
     scope = f.site or user["site"]
@@ -194,6 +228,7 @@ def export(f: Export, db: Connection = Depends(connection), user=Depends(review)
         scope or "All sites",
         iso(stamp),
         user["name"],
+        iso(f.start) + " – " + iso(f.end),
         str(filters),
     ]
     if f.format == "print":

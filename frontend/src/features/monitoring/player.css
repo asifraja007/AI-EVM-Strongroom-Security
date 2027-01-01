@@ -11,7 +11,7 @@
 }
 .feed img,
 .feed video,
-.feed > svg,
+.feed .video-area > svg,
 .boundary img,
 .boundary svg,
 .boundary video {
@@ -201,8 +201,96 @@
     padding: 6px;
   }
 }
-.feed canvas,.boundary canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.frame-age,.rx-error{position:absolute;bottom:8px;left:8px;background:#090908ee;color:var(--platinum);padding:4px;font:11px var(--mono);pointer-events:none;max-width:calc(100% - 96px)}
-.frame-age[data-stale=true],.rx-error{color:var(--warning)}
-.rx-error{pointer-events:auto;top:40%;bottom:auto;z-index:2}
-.feed polyline,.boundary polyline{stroke:var(--primary);fill:none;stroke-width:3;vector-effect:non-scaling-stroke}
+.feed canvas,
+.boundary canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.frame-age,
+.rx-error {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: #090908ee;
+  color: var(--platinum);
+  padding: 4px;
+  font: 11px var(--mono);
+  pointer-events: none;
+  max-width: calc(100% - 96px);
+}
+.frame-age[data-stale='true'],
+.rx-error {
+  color: var(--warning);
+}
+.rx-error {
+  pointer-events: auto;
+  top: 40%;
+  bottom: auto;
+  z-index: 2;
+}
+.feed polyline,
+.boundary polyline {
+  stroke: var(--primary);
+  fill: none;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.feed-title
+  :is([data-state='Frozen stream'], [data-state='Degraded'], [data-state='Stream unavailable'])
+  i {
+  background: var(--warning);
+}
+.feed-foot > div {
+  display: flex;
+  flex-shrink: 0;
+}
+.feed-foot button {
+  min-width: 40px;
+  min-height: 40px;
+}
+.feed-foot time {
+  font-size: 10px;
+}
+.frame-age {
+  z-index: 1;
+}
+.boundary .frame-age {
+  z-index: 2;
+}
+
+.video-area {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+.feed-title,
+.feed-foot {
+  z-index: 2;
+}
+.feed-foot {
+  pointer-events: none;
+}
+.feed-foot button,
+.rx-error {
+  pointer-events: auto;
+}
+.feed:fullscreen .video-area {
+  max-width: 100%;
+  width: auto;
+  height: auto;
+}
+.feed-slot:has(.feed:fullscreen) {
+  background: black;
+}
+.feed-state {
+  z-index: 1;
+}
